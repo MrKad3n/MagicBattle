@@ -28,7 +28,7 @@ const S = require('./sim-core.js');
 const { ME, RM } = S.loadGame();
 const { N, L, build } = RM;
 
-const OUT = path.join(S.ROOT, 'sim', 'raw-discovery');
+const OUT = path.join(S.ROOT, 'tools', 'sim', 'raw-discovery');
 const COUNT = +(process.argv[2] || 520);
 const SEED = +(process.argv[3] || 6060);
 const RUN_FRAMES = 360, TAIL_FRAMES = 240;      // 6 s of fight, then 4 s more to see what is left behind

@@ -19,11 +19,11 @@ const ROOT = path.join(__dirname, '..');
 function loadGame(opts){
 	opts = opts || {};
 	if(!globalThis.MagicEngine){
-		require(path.join(ROOT, 'magic-engine.js'));
-		require(path.join(ROOT, 'magic-techniques.js'));
+		require(path.join(ROOT, 'js/magic/magic-engine.js'));
+		require(path.join(ROOT, 'js/magic/magic-techniques.js'));
 	}
-	if(!globalThis.RuneMages) require(path.join(ROOT, 'rune-mages.js'));
-	if(opts.arcanist && !globalThis.GrandArcanist) require(path.join(ROOT, 'grand-arcanist.js'));
+	if(!globalThis.RuneMages) require(path.join(ROOT, 'js/magic/rune-mages.js'));
+	if(opts.arcanist && !globalThis.GrandArcanist) require(path.join(ROOT, 'js/magic/grand-arcanist.js'));
 	return { ME: globalThis.MagicEngine, RM: globalThis.RuneMages, GA: globalThis.GrandArcanist || null };
 }
 

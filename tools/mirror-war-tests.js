@@ -35,7 +35,7 @@ const stateOf = (s, key) => s.vows.filter(v => v.key === key).map(v => v.state);
 	ok('Within the engine rune cap (' + ME.CONFIG.maxRunes + ')', n <= ME.CONFIG.maxRunes, n + ' runes');
 	const rt = copy(base), nm = ME.normalize(rt);
 	ok('Survives normalize() + JSON round-trip unchanged (a slot can hold it)', !!nm && Object.keys(nm.nodes).length === n && JSON.stringify(ME.normalize(copy(base))) === JSON.stringify(nm));
-	let file = null; try { const sb = { window: {} }; new Function('window', fs.readFileSync(path.join(dir, 'mirror-war-spell.js'), 'utf8'))(sb.window); file = sb.window.MIRROR_WAR_SPELL; } catch(e){ file = null; }
+	let file = null; try { const sb = { window: {} }; new Function('window', fs.readFileSync(path.join(dir, 'js/magic/mirror-war-spell.js'), 'utf8'))(sb.window); file = sb.window.MIRROR_WAR_SPELL; } catch(e){ file = null; }
 	ok('mirror-war-spell.js is exactly what the builder produces', file && JSON.stringify(file) === JSON.stringify(base), file ? 'in sync' : 'missing — run: node tools/mirror-war.js --write');
 	const types = {}; for(const x of Object.values(base.nodes)) types[x.type] = (types[x.type] || 0) + 1;
 	ok('Uses only existing connectors (Instant, Delay) — no conditions assumed', Object.values(base.nodes).every(x => !x.link || x.link.mode === 'instant' || x.link.mode === 'delay'), JSON.stringify(types));

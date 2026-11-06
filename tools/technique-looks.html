@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8">
+<!-- Technique look bench: each row is one technique at power 5 / 10 / 25 and its reverse at −10 / −25, live.
+     ?t=thermal,light  picks the rows · ?still=1 keeps the energy in place (no Redirect) -->
+<title>Technique looks</title>
+<style>body{margin:0;background:#0b0d14;color:#ccd;font:12px Arial}canvas{display:block}</style>
+<canvas id="c" width="1100" height="640"></canvas>
+<script src="../js/magic/magic-engine.js"></script><script src="../js/magic/magic-techniques.js"></script><script src="../js/magic/magic-transmutation.js"></script><script src="../js/magic/magic-tiers.js"></script>
+<script>
+(function(){
+	const ME = MagicEngine, cv = document.getElementById('c'), ctx = cv.getContext('2d');
+	const q = new URLSearchParams(location.search), techs = (q.get('t') || 'thermal,light').split(','), still = q.get('still') === '1', Z = +(q.get('z') || 1);
+	const prof = ME.deriveProfile({ magicPower: 20, magicControl: 10 }); prof.techniquePoints = 99; prof.allocations = {};
+	for(const t of techs) prof.allocations[t] = 4;
+	const POW = [5, 10, 25, -10, -25];
+	cv.height = (40 + techs.length * 150) * Z; cv.width = 1100 * Z;
+	function chain(steps){
+		const s = ME.blankSpell('t'); let parent = s.rootId, gy = 0, first = true;
+		for(const st of steps){ let n; if(first){ n = s.nodes[s.rootId]; n.type = st[0]; n.params = ME.paramDefaults(st[0]); first = false; } else { gy++; n = ME.makeNode(st[0], parent, 's', 0, gy, gy); s.nodes[n.id] = n; } Object.assign(n.params, st[1] || {}); parent = n.id; }
+		s.seq = gy + 1; return s;
+	}
+	const W = window.__W = ME.createWorld();
+	const host = { mouseWorld: () => ({ x: 99999, y: 0 }), getEnemies: () => [], isSolid: () => false, inBounds: () => true, getForeignProjectiles: () => [], foreignAlive: () => false };
+	function fire(){
+		techs.forEach((t, r) => POW.forEach((p, c) => {
+			const cx = { x: 60 + c * 210, y: 80 + r * 150, w: 2, h: 2, vx: 0, vy: 0 };
+			const steps = [['generate', { amount: 40 }], ['technique', { technique: t, power: p }]];
+			if(!still) steps.push(['redirect', { toward: 'mouse', speedPct: 25 }]);
+			const res = W.cast(chain(steps), { profile: prof, owner: { id: 'p' + r + c, entity: cx }, host, spawnAt: { x: cx.x, y: cx.y } });
+			if(!res.ok) console.warn(t, p, res.error);
+		}));
+	}
+	fire(); let n = 0;
+	window.__step = function(k){ for(let i = 0; i < (k || 1); i++){ W.update(1 / 60, host); if(!still && ++n % 70 === 0){ for(const b of W.bodies) b.alive = false; fire(); } } };
+	window.__draw = function(){
+		ctx.fillStyle = '#0b0d14'; ctx.fillRect(0, 0, cv.width, cv.height);
+		ctx.save(); ctx.scale(Z, Z); W.draw(ctx, 0, 0, cv.width / Z, cv.height / Z);
+		ctx.fillStyle = '#8a90a8';
+		techs.forEach((t, r) => POW.forEach((p, c) => ctx.fillText(t + ' ' + p, 20 + c * 210, 30 + r * 150))); ctx.restore();
+	};
+	(function loop(){ window.__step(1); window.__draw(); requestAnimationFrame(loop); })();
+})();
+</script>

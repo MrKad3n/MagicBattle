@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="loading-screen.js?v=2"></script>
+<script src="js/core/loading-screen.js?v=3"></script>
 	<meta charset="utf-8" />
 	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
 	<meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -809,7 +809,7 @@
 	</style>
 </head>
 <body>
-<div id="versionBadge" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:11px/1.2 monospace;color:rgba(255,255,255,0.5);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,0.85);user-select:none;" title="Latest update">BETA 0.24 · Updated 23 Oct 2026</div>
+<div id="versionBadge" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:11px/1.2 monospace;color:rgba(255,255,255,0.5);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,0.85);user-select:none;" title="Latest update">BETA 0.3 · Updated 5 Nov 2026</div>
 	<button id="accountBtn" title="Account"><span class="acct-dot"></span><span id="accountLabel">Sign In</span></button>
 	<button id="settingsBtn" title="Settings">⚙️</button>
 
@@ -1110,7 +1110,7 @@
 				<p>Manage your gear, relics, and spell loadouts before heading into battle — and learn every part of the game in the tutorials.</p>
 				<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
 					<button id="inventoryBtn" type="button">Open Inventory</button>
-					<button id="tutorialsBtn" type="button" onclick="if(requireAuth()) location.href='inventory.html?tab=tutorials'">🎓 Tutorials</button>
+					<button id="tutorialsBtn" type="button" onclick="if(requireAuth()) location.href='pages/inventory.html?tab=tutorials'">🎓 Tutorials</button>
 				</div>
 			</article>
 
@@ -1130,7 +1130,7 @@
 				<h2>Raid Bosses</h2>
 				<p>Face devastating raid bosses with unique mechanics. Can you survive their onslaught?</p>
 				<button id="raidsBtn" type="button">Enter Raids</button>
-				<a href="raids.html">s</a>
+				<a href="pages/raids.html">s</a>
 			</article>
 
 			<article class="mode-card" id="map-card">
@@ -1158,16 +1158,16 @@
 	</div>
 
 	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-	<script src="supabase-config.js?v=3"></script>
-	<script src="cloud-save.js?v=5"></script>
-	<script src="pvp-net.js?v=10"></script>
-	<script src="world-map.js?v=4"></script>
+	<script src="js/core/supabase-config.js?v=3"></script>
+	<script src="js/core/cloud-save.js?v=5"></script>
+	<script src="js/modes/pvp-net.js?v=10"></script>
+	<script src="js/world/world-map.js?v=4"></script>
 	<script>
 		const modeRoutes = {
-			sandbox: 'dungeon.html?mode=sandbox',
-			inventory: 'inventory.html',
-			dungeons: 'dungeons.html',
-			raids: 'raids.html'
+			sandbox: 'pages/dungeon.html?mode=sandbox',
+			inventory: 'pages/inventory.html',
+			dungeons: 'pages/dungeons.html',
+			raids: 'pages/raids.html'
 		};
 
 		function launchMode(mode) {
@@ -1201,15 +1201,27 @@
 			const ROWS = 13;
 			const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 			const MAP_LINE_DESTINATIONS = {
-				'I6 — J6': { name: 'Western Emberfall Approach', url: 'dungeon.html?mode=city&seg=west' },
-				'J6 — K6': { name: 'EmberFall City', url: 'dungeon.html?mode=city' },
-				'J5 — J6': { name: 'King’s North Road', url: 'dungeon.html?mode=city&seg=north' },
-				'I5 — I6': { name: 'The Upper Millstream', url: 'dungeon.html?mode=city&seg=millstream' },
-				'I4 — I5': { name: 'The Pineward Rise', url: 'dungeon.html?mode=city&seg=pineward' },
-				'I5 — J5': { name: 'The Frostline Causeway', url: 'dungeon.html?mode=city&seg=causeway' },
-				'J4 — J5': { name: 'The Northwatch Pass', url: 'dungeon.html?mode=city&seg=northpass' },
-				'I4 — J4': { name: 'The Highland Traverse', url: 'dungeon.html?mode=city&seg=traverse' }
+				'I6 — J6': { name: 'Western Emberfall Approach', url: 'pages/dungeon.html?mode=city&seg=west' },
+				'J6 — K6': { name: 'EmberFall City', url: 'pages/dungeon.html?mode=city' },
+				'J5 — J6': { name: 'King’s North Road', url: 'pages/dungeon.html?mode=city&seg=north' },
+				'I5 — I6': { name: 'The Upper Millstream', url: 'pages/dungeon.html?mode=city&seg=millstream' },
+				'I4 — I5': { name: 'The Pineward Rise', url: 'pages/dungeon.html?mode=city&seg=pineward' },
+				'I5 — J5': { name: 'The Frostline Causeway', url: 'pages/dungeon.html?mode=city&seg=causeway' },
+				'J4 — J5': { name: 'The Northwatch Pass', url: 'pages/dungeon.html?mode=city&seg=northpass' },
+				'I4 — J4': { name: 'The Highland Traverse', url: 'pages/dungeon.html?mode=city&seg=traverse' },
+				// Frostmere: the near side opens at once; past the range (rows 1–2) only once you have stood on a crest
+				'I3 — I4': { name: 'The Hollowpine Ascent', url: 'pages/dungeon.html?mode=city&seg=hollowpine' },
+				'I2 — I3': { name: 'The Frostmere Wall', url: 'pages/dungeon.html?mode=city&seg=frostwall' },
+				'I1 — I2': { name: 'The Aurora Drift', url: 'pages/dungeon.html?mode=city&seg=auroradrift', sealed: true },
+				'J3 — J4': { name: 'The Shattered Stair', url: 'pages/dungeon.html?mode=city&seg=shatteredstair' },
+				'J2 — J3': { name: 'The Rimefang Col', url: 'pages/dungeon.html?mode=city&seg=rimefang' },
+				'J1 — J2': { name: 'The Lights’ Edge', url: 'pages/dungeon.html?mode=city&seg=lightsedge', sealed: true },
+				'I3 — J3': { name: 'The Range Foot', url: 'pages/dungeon.html?mode=city&seg=rangefoot' },
+				'I2 — J2': { name: 'The Aurora Fields', url: 'pages/dungeon.html?mode=city&seg=aurorafields', sealed: true },
+				'I1 — J1': { name: 'The Pale Rim', url: 'pages/dungeon.html?mode=city&seg=palerim', sealed: true }
 			};
+			const frostmereCrossed = () => { try { return !!localStorage.getItem('magicBattle_ef_frostmere_crossed'); } catch (e) { return false; } };
+			const isSealed = (d) => !!(d && d.sealed && !frostmereCrossed());
 			let built = false;
 			function coordName(col, row){
 				return letters[col] + (row + 1);
@@ -1241,7 +1253,7 @@
 				g.addEventListener('pointerenter', () => {
 					g.classList.add('is-hover');
 					popupLine.textContent = dest ? (name + ' — ' + dest.name) : name;
-					popup.querySelector('.popup-empty').textContent = dest ? 'Click to travel.' : 'No information.';
+					popup.querySelector('.popup-empty').textContent = !dest ? 'No information.' : isSealed(dest) ? 'Sealed by the Frostmere Range. Cross it on foot first.' : 'Click to travel.';
 					popup.classList.add('open');
 				});
 				g.addEventListener('pointerleave', () => {
@@ -1250,7 +1262,7 @@
 				});
 				g.addEventListener('click', ev => {
 					ev.stopPropagation();
-					if(!dest) return;
+					if(!dest || isSealed(dest)) return;
 					if(typeof requireAuth === 'function' && !requireAuth()) return;
 					window.location.href = dest.url;
 				});
@@ -1458,7 +1470,7 @@
 		/* the match page for one player: slot, player count and mode come from PvPNet (up to 4 fighters) */
 		function goToMatch(matchId, info) {
 			if (typeof info === 'string') info = { slot: info === 'right' ? 1 : 0, n: 2, mode: 'duel' };      // an older handler
-			window.location.href = PvPNet.matchUrl ? PvPNet.matchUrl(matchId, info) : ('dungeon.html?mode=colosseum&match=' + encodeURIComponent(matchId) + '&side=' + (info.slot === 0 ? 'left' : 'right'));
+			window.location.href = PvPNet.matchUrl ? PvPNet.matchUrl(matchId, info) : ('pages/dungeon.html?mode=colosseum&match=' + encodeURIComponent(matchId) + '&side=' + (info.slot === 0 ? 'left' : 'right'));
 		}
 		function showQueue(label, codeToShow) {
 			document.getElementById('pvpChoice').style.display = 'none';
@@ -1531,7 +1543,7 @@
 			if (err) { document.getElementById('pvpMsg').className = 'mb-msg err'; document.getElementById('pvpMsg').textContent = err; }
 		});
 
-		document.getElementById('pvpPractice').addEventListener('click', () => { window.location.href = 'dungeon.html?mode=colosseum'; });
+		document.getElementById('pvpPractice').addEventListener('click', () => { window.location.href = 'pages/dungeon.html?mode=colosseum'; });
 		const casual = (mode, label) => () => {
 			if (!PvPNet.enabled()) return;
 			showQueue(label);
@@ -1801,7 +1813,13 @@
 				data[id] = Math.max(data[id] || 0, 1);
 			}
 			localStorage.setItem('magicBattle_bestiary', JSON.stringify(data));
-			alert(added ? ('Unlocked '+added+' new bestiary entries. All necro summons are now available.') : 'Every enemy was already unlocked.');
+			// every tier (Base / Alpha / Elder / Tyrant) counts as seen too, so the bestiary's tier tabs all open
+			let seen = {}; try { seen = JSON.parse(localStorage.getItem('magicBattle_bestiarySeen') || '{}') || {}; } catch(e){ seen = {}; }
+			for(const id of ids) seen[id] = { 0: 1, 1: 1, 2: 1, 3: 1 };
+			['frostboundKnight', 'magmaWarden', 'stormRaptor', 'elderTreant'].forEach(id => { data[id] = Math.max(data[id] || 0, 1); seen[id] = { 0: 1, 1: 1, 2: 1, 3: 1 }; });
+			localStorage.setItem('magicBattle_bestiary', JSON.stringify(data));
+			localStorage.setItem('magicBattle_bestiarySeen', JSON.stringify(seen));
+			alert(added ? ('Unlocked '+added+' new bestiary entries and every tier. All necro summons are now available.') : 'Every enemy was already unlocked (every tier is now unlocked too).');
 		});
 
 		/* ============ WORLD MAP ============ */
@@ -1811,7 +1829,7 @@
 				icon: '⛈️',
 				desc: 'A chain of tropical islands beneath darkening skies. A dormant volcano rumbles on the far island, and a fisherman speaks of ancient sea legends.',
 				subLocations: [
-					{ name: 'Enter Storm Islands', icon: '🏝️', label: 'Explore the islands & volcano', url: 'dungeon.html?mode=stormislands' },
+					{ name: 'Enter Storm Islands', icon: '🏝️', label: 'Explore the islands & volcano', url: 'pages/dungeon.html?mode=stormislands' },
 				],
 			},
 			emberfall: {
@@ -1820,7 +1838,7 @@
 				desc: 'The walled frontier city where mages train and traders gather, with roads running west, north and into the frozen frontier.',
 				isDungeon: false,
 				subLocations: [
-					{ name: 'EmberFall City', icon: '🏰', label: 'Explore the city', url: 'dungeon.html?mode=city' },
+					{ name: 'EmberFall City', icon: '🏰', label: 'Explore the city', url: 'pages/dungeon.html?mode=city' },
 				],
 			},
 			sylvaris_wildes: {
@@ -1828,7 +1846,7 @@
 				icon: '🌳',
 				desc: 'An ancient forest teeming with wild magic and forgotten creatures. Venture into underground caves and climb the Giant Tree.',
 				subLocations: [
-					{ name: 'Enter the Wildes', icon: '🌳', label: 'Explore the forest, caves & tree', url: 'dungeon.html?mode=sylvaris' },
+					{ name: 'Enter the Wildes', icon: '🌳', label: 'Explore the forest, caves & tree', url: 'pages/dungeon.html?mode=sylvaris' },
 				],
 			},
 			volcano_observatory: {
@@ -1836,7 +1854,7 @@
 				icon: '🌋',
 				desc: 'A towering stone outpost perched on the volcanic ridge between EmberFall and CinderWatch. A lone scholar studies the fires below.',
 				subLocations: [
-					{ name: 'Enter Observatory', icon: '🌋', label: 'Visit the stone tower', url: 'dungeon.html?mode=observatory' },
+					{ name: 'Enter Observatory', icon: '🌋', label: 'Visit the stone tower', url: 'pages/dungeon.html?mode=observatory' },
 				],
 			},
 			cinderwatch: {
@@ -1874,7 +1892,7 @@
 				icon: '💀',
 				desc: 'A desolate mountain plateau littered with the bones of ancient dragons. Dark wraiths haunt the slopes, and a mysterious dragon stone pulses with frozen energy at the summit.',
 				subLocations: [
-					{ name: 'Enter Graveyard', icon: '💀', label: 'Climb the mountain of ancient bones', url: 'dungeon.html?mode=dragongraveyard' },
+					{ name: 'Enter Graveyard', icon: '💀', label: 'Climb the mountain of ancient bones', url: 'pages/dungeon.html?mode=dragongraveyard' },
 				],
 			},
 			black_sands: {
@@ -1882,7 +1900,7 @@
 				icon: '🏜️',
 				desc: 'A vast expanse of dark golden sand stretching to the horizon. Jagged black rocks jut from the dunes like broken teeth, and deep within the wastes lies a mysterious shrine of obsidian stone covered in ancient writings.',
 				subLocations: [
-					{ name: 'Enter Desert', icon: '🏜️', label: 'Explore the black sands', url: 'dungeon.html?mode=blacksands' },
+					{ name: 'Enter Desert', icon: '🏜️', label: 'Explore the black sands', url: 'pages/dungeon.html?mode=blacksands' },
 				],
 			},
 			arcane_ruins: {
@@ -1890,7 +1908,7 @@
 				icon: '🏚️',
 				desc: 'The shattered remains of the Arcane Council\'s castle, where Archmage Thaelan sealed the Void Arbiter long ago. Black stone and purple cracks scar the landscape. A portal to the void pulses deep within.',
 				subLocations: [
-					{ name: 'Enter Ruins', icon: '🏚️', label: 'Explore the ancient ruins', url: 'dungeon.html?mode=arcaneruins' },
+					{ name: 'Enter Ruins', icon: '🏚️', label: 'Explore the ancient ruins', url: 'pages/dungeon.html?mode=arcaneruins' },
 				],
 			},
 		};
@@ -2008,7 +2026,7 @@
 			if (!loc) return;
 			if (loc.isDungeon) {
 				if (loc.crossedOut || loc.dungeonType === 'iron' || loc.available === false) return;
-				window.location.href = 'dungeon.html?type=' + loc.dungeonType + '&diff=' + selectedDifficulty;
+				window.location.href = 'pages/dungeon.html?type=' + loc.dungeonType + '&diff=' + selectedDifficulty;
 			} else if (loc.url) {
 				window.location.href = loc.url;
 			}

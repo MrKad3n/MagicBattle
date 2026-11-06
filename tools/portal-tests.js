@@ -1,4 +1,4 @@
-global.window=global;const d=require('path').join(__dirname,'..')+'/';for(const f of ['magic-engine.js','magic-techniques.js','magic-vows.js','magic-domain.js'])require(d+f);
+global.window=global;const d=require('path').join(__dirname,'..')+'/';for(const f of ['js/magic/magic-engine.js','js/magic/magic-techniques.js','js/magic/magic-vows.js','js/magic/magic-domain.js'])require(d+f);
 const count=[];const ME=MagicEngine;const W=ME.createWorld();
 const caster={x:90,y:80,w:20,h:40,vx:0,vy:0,hp:100,maxHp:100,onGround:true};
 const host={mouseWorld:()=>({x:400,y:100}),getEnemies:()=>[],isSolid:()=>false,inBounds:()=>true,damageEnemy(){}, isPlayer:e=>e===caster};

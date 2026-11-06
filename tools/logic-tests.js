@@ -5,7 +5,7 @@
 const path = require('path');
 const dir = path.join(__dirname, '..');
 globalThis.window = globalThis;
-for(const f of ['magic-engine.js', 'magic-techniques.js', 'magic-vows.js', 'magic-domain.js']) require(path.join(dir, f));
+for(const f of ['js/magic/magic-engine.js', 'js/magic/magic-techniques.js', 'js/magic/magic-vows.js', 'js/magic/magic-domain.js']) require(path.join(dir, f));
 const ME = globalThis.MagicEngine;
 
 const out = [];

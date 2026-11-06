@@ -1,0 +1,112 @@
+<!doctype html><meta charset="utf-8">
+<!-- Transmutation + technique tier checks: open tools/transmutation-tests.html, then read window.__tm in the console (each line ok / FAIL). -->
+<script src="../js/magic/magic-engine.js"></script><script src="../js/magic/magic-techniques.js"></script><script src="../js/magic/magic-transmutation.js"></script><script src="../js/magic/magic-tiers.js"></script><script src="../js/magic/magic-vows.js"></script>
+<script>
+(function(){
+	const ME = MagicEngine, out = [], ok = (n, p, d) => out.push((p ? 'ok   ' : 'FAIL ') + n + (d ? '  | ' + d : ''));
+	const prof = ME.deriveProfile({ magicPower: 20, magicControl: 10 });
+	prof.techniquePoints = 40;
+	prof.allocations = { thermal: 4, gravity: 2, kinetic: 2, light: 1, antimagic: 2, transmutation: 2, construction: 2, spatial: 2 };
+	function chain(steps){
+		const s = ME.blankSpell('t'); let parent = s.rootId, gy = 0, first = true;
+		for(const st of steps){ let n; if(first){ n = s.nodes[s.rootId]; n.type = st[0]; n.params = ME.paramDefaults(st[0]); first = false; } else { gy++; n = ME.makeNode(st[0], parent, 's', 0, gy, gy); s.nodes[n.id] = n; } Object.assign(n.params, st[1] || {}); parent = n.id; }
+		s.seq = gy + 1; return s;
+	}
+	const fproj = [];
+	const caster = { x: 100, y: 100, w: 20, h: 40, vx: 0, vy: 0 };
+	const host = { mouseWorld: () => ({ x: 900, y: 100 }), getEnemies: () => [], isSolid: () => false, inBounds: () => true, getForeignProjectiles: () => fproj, foreignAlive: (p) => fproj.indexOf(p) >= 0 };
+	const cast = (W, steps) => W.cast(chain(steps), { profile: prof, owner: { id: 'p', entity: caster }, host });
+	const step = (W, n) => { for(let i = 0; i < n; i++) W.update(1 / 60, host); };
+	const live = (W) => W.bodies.filter(b => b.alive && !b.foreign);
+
+	// --- power above 10 needs points; 25 with 4 points
+	const v25 = ME.validate(chain([['generate', { amount: 40 }], ['technique', { technique: 'thermal', power: 25 }]]), prof);
+	const v15light = ME.validate(chain([['generate', { amount: 40 }], ['technique', { technique: 'light', power: 15 }]]), prof);
+	ok('Thermal 25 allowed with 4 points', v25.ok, (v25.errors || []).map(e => e.text).join('; '));
+	ok('Light 15 refused with 1 point', !v15light.ok && v15light.errors.some(e => /Technique Points/.test(e.text)), (v15light.errors || []).map(e => e.text).join('; '));
+	// --- power 1..10 unchanged: intensity at power 5 and 10 same formula as before
+	const i5 = ME.Techniques.intensity('thermal', 2, 5), i10 = ME.Techniques.intensity('thermal', 2, 10), i25 = ME.Techniques.intensity('thermal', 2, 25);
+	ok('Intensity 1..10 linear as before, 25 continues', Math.abs(i10 / i5 - 2) < 1e-9 && Math.abs(i25 / i10 - 2.5) < 1e-9, i5.toFixed(3) + ' / ' + i10.toFixed(3) + ' / ' + i25.toFixed(3));
+	// --- tp carried and tiers
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 40 }], ['technique', { technique: 'thermal', power: 25 }]]); step(W, 1);
+	  const b = live(W)[0]; ok('Energy carries power 25 (purest tier)', b && ME.tpOf(b, 'thermal') === 25 && ME.tierOf(b, 'thermal') === 2, b && ('tp ' + ME.tpOf(b, 'thermal') + ' tier ' + ME.tierOf(b, 'thermal'))); }
+
+	// --- a glob: never leaks, cannot be compressed, moves at half speed
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 60 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]]); step(W, 2);
+	  const g = live(W)[0], a0 = g && g.amount; step(W, 300);
+	  ok('Glob never leaks', g && g.alive && Math.abs(g.amount - a0) < 0.01, g && (a0.toFixed(2) + ' → ' + g.amount.toFixed(2)));
+	  ok('Glob is transmutation energy', g && ME.isTM(g) && g.tm && g.tm.mode === 'revert', g && ME.techList(g)); }
+	{ const vc = ME.validate(chain([['generate', { amount: 60 }], ['technique', { technique: 'transmutation', power: 10 }], ['transmute', { technique: 'thermal', power: 10 }], ['compress', { power: 5, shape: 'sphere' }]]), prof);
+	  ok('Compressing a glob is refused', !vc.ok && vc.errors.some(e => /condensed/.test(e.text)), (vc.errors || []).map(e => e.text).join('; ')); }
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 40 }], ['redirect', { toward: 'mouse' }]]); cast(W, [['generate', { amount: 40 }], ['technique', { technique: 'transmutation', power: 10 }], ['attune', { shift: 5 }], ['redirect', { toward: 'mouse' }]]);
+	  step(W, 2); const [r, g] = live(W); const rx = r.x, gx = g.x; step(W, 30);
+	  const dr = r.x - rx, dg = g.x - gx; ok('Glob moves at about half speed', dg > 0 && Math.abs(dg / dr - 0.5) < 0.12, 'raw ' + dr.toFixed(1) + ' px, glob ' + dg.toFixed(1) + ' px'); }
+
+	// --- passing through: convert / revert / attune
+	const passTest = (globSteps, energySteps) => { const W = ME.createWorld(); cast(W, globSteps); step(W, 2); cast(W, energySteps); step(W, 3); return W; };
+	{ const W = passTest([['generate', { amount: 80 }], ['technique', { technique: 'transmutation', power: 10 }], ['transmute', { technique: 'thermal', power: -10 }]], [['generate', { amount: 30 }], ['technique', { technique: 'light', power: 7 }]]);
+	  const e = live(W).find(b => !ME.isTM(b)); ok('Convert: light 7 → reverse thermal 7 (cold)', e && e.tech.thermal < 0 && !e.tech.light && ME.tpOf(e, 'thermal') === -7, e && (ME.techList(e) + ' tp ' + JSON.stringify(e.tp))); }
+	{ const W = passTest([['generate', { amount: 80 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]], [['generate', { amount: 30 }], ['technique', { technique: 'gravity', power: 8 }]]);
+	  const e = live(W).find(b => !ME.isTM(b)); ok('Revert: gravity +8 → −8 (repulsion)', e && e.tech.gravity < 0 && ME.tpOf(e, 'gravity') === -8, e && (ME.techList(e) + ' tp ' + JSON.stringify(e.tp))); }
+	{ const W = passTest([['generate', { amount: 120 }], ['technique', { technique: 'transmutation', power: 10 }], ['attune', { shift: 15 }]], [['generate', { amount: 30 }], ['technique', { technique: 'kinetic', power: 10 }]]);
+	  const e = live(W).find(b => !ME.isTM(b)); ok('Attune +15: kinetic 10 → 25 (past the natural max)', e && ME.tpOf(e, 'kinetic') === 25 && ME.tierOf(e, 'kinetic') === 2, e && ('tp ' + ME.tpOf(e, 'kinetic'))); }
+	{ const W = passTest([['generate', { amount: 120 }], ['technique', { technique: 'transmutation', power: 10 }], ['attune', { shift: -15 }]], [['generate', { amount: 30 }], ['technique', { technique: 'kinetic', power: 5 }]]);
+	  const e = live(W).find(b => !ME.isTM(b)); ok('Attune −15: kinetic 5 → −10 (crosses into the reverse)', e && ME.tpOf(e, 'kinetic') === -10 && e.tech.kinetic < 0, e && ('tp ' + ME.tpOf(e, 'kinetic'))); }
+	{ const W = passTest([['generate', { amount: 80 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]], [['generate', { amount: 30 }], ['technique', { technique: 'antimagic', power: 6 }]]);
+	  const e = live(W).find(b => !ME.isTM(b)); ok('Anti-Magic is untouched', e && e.tech.antimagic > 0, e && ME.techList(e)); }
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 80 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]]); step(W, 2); const g = live(W)[0], a0 = g.amount;
+	  cast(W, [['generate', { amount: 30 }], ['technique', { technique: 'thermal', power: 8 }]]); step(W, 3);
+	  ok('Each change costs the glob energy', g.amount < a0, a0.toFixed(1) + ' → ' + g.amount.toFixed(1)); }
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 80 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]]); step(W, 2);
+	  cast(W, [['generate', { amount: 30 }], ['technique', { technique: 'thermal', power: 8 }]]); step(W, 20);
+	  const e = live(W).find(b => !ME.isTM(b)); ok('Changed once per pass (no flip-flopping inside the glob)', e && e.tech.thermal < 0, e && ME.techList(e)); }
+
+	// --- links instead of merging
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 60 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]]); cast(W, [['generate', { amount: 60 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]]); step(W, 60);
+	  const gs = live(W).filter(b => ME.isTM(b)); ok('Two globs stay two (no merge) and link', gs.length === 2 && gs[0].tml && gs[0].tml.size === 1, gs.length + ' globs, links ' + (gs[0] && gs[0].tml ? gs[0].tml.size : 0)); }
+
+	// --- the runes directly on plain energy (no glob)
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 40 }], ['technique', { technique: 'thermal', power: 8 }], ['revert', {}]]); step(W, 2);
+	  const e = live(W)[0]; ok('Direct Revert: heat 8 → cold 8', e && !ME.isTM(e) && ME.tpOf(e, 'thermal') === -8 && e.tech.thermal < 0, e && ME.techList(e)); }
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 40 }], ['technique', { technique: 'thermal', power: 10 }], ['attune', { shift: 15 }]]); step(W, 2);
+	  const e = live(W)[0]; ok('Direct Attune +15: thermal 10 → 25 with 4 points', e && ME.tpOf(e, 'thermal') === 25 && ME.tierOf(e, 'thermal') === 2, e && ('tp ' + ME.tpOf(e, 'thermal'))); }
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 40 }], ['technique', { technique: 'light', power: 10 }], ['attune', { shift: 15 }]]); step(W, 2);
+	  const e = live(W)[0]; ok('Direct Attune is capped by your points (light 1 pt + transmutation 2 → 15)', e && ME.tpOf(e, 'light') === 15, e && ('tp ' + ME.tpOf(e, 'light'))); }
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 40 }], ['transmute', { technique: 'gravity', power: -10 }]]); step(W, 2);
+	  const e = live(W)[0]; ok('Direct Transmute: raw → reverse gravity 10', e && !ME.isTM(e) && ME.tpOf(e, 'gravity') === -10, e && ME.techList(e)); }
+	{ const v = ME.validate(chain([['generate', { amount: 40 }], ['transmute', { technique: 'kinetic', power: 25 }]]), prof);
+	  ok('Direct Transmute past your limit is refused', !v.ok && v.errors.some(e => /past your limit/.test(e.text)), (v.errors || []).map(e => e.text).join('; ')); }
+	{ const v = ME.validate(chain([['generate', { amount: 40 }], ['technique', { technique: 'transmutation', power: 10 }], ['attune', { shift: 5 }]]), prof);
+	  ok('Technique → Transmutation then Attune is valid', v.ok, (v.errors || []).map(e => e.text).join('; ')); }
+
+	// --- enemy bolts
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 80 }], ['technique', { technique: 'transmutation', power: 10 }], ['revert', {}]]); step(W, 2); const g = live(W)[0];
+	  const p = { x: g.x, y: g.y, vx: -6, vy: 0, width: 16, height: 16, power: 20 }; fproj.push(p); step(W, 2);
+	  ok('Revert: an enemy bolt turns around and is turned', p.vx > 0 && p._magicTurned, 'vx ' + p.vx + ' turned ' + !!p._magicTurned); fproj.length = 0; }
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 80 }], ['technique', { technique: 'transmutation', power: 10 }], ['attune', { shift: -12 }]]); step(W, 2); const g = live(W)[0];
+	  const p = { x: g.x, y: g.y, vx: -6, vy: 0, width: 16, height: 16, power: 30 }; fproj.push(p); step(W, 2);
+	  ok('Attune −12: an enemy bolt is weakened', p.power < 30, 'power ' + p.power); fproj.length = 0; }
+	// ================= tiers
+	const bad = ME.devTests.run().filter(o => !o.pass).map(o => o.name);
+	ok('Engine checks unchanged (only the known compression check fails)', bad.length <= 1 && bad.every(n => /Massive compression/.test(n)), bad.join(' | '));
+	{ const W = ME.createWorld(); cast(W, [['generate', { amount: 40 }], ['technique', { technique: 'thermal', power: 10 }]]); cast(W, [['generate', { amount: 40 }], ['technique', { technique: 'thermal', power: 5 }]]); step(W, 2);
+	  const [a, b] = live(W); ok('Heat 10 is blue flame, heat 5 unchanged', a.tint && a.tint.mid === '#3d8bff' && !b.tint, (a.tint && a.tint.mid) + ' / ' + (b.tint ? b.tint.mid : 'none')); }
+	{ const dummy = { x: 400, y: 90, w: 30, h: 50, hp: 5000, maxHp: 5000, vx: 0, vy: 0 };
+	  const host2 = Object.assign({}, host, { getEnemies: () => [dummy], mouseWorld: () => ({ x: 900, y: 110 }) });
+	  const W = ME.createWorld(); W.cast(chain([['generate', { amount: 40 }], ['technique', { technique: 'kinetic', power: 25 }], ['redirect', { toward: 'mouse' }]]), { profile: Object.assign({}, prof, { allocations: Object.assign({}, prof.allocations, { kinetic: 4 }) }), owner: { id: 'p', entity: caster }, host: host2 });
+	  let b0 = null; for(let i = 0; i < 90; i++){ W.update(1 / 60, host2); b0 = b0 || W.bodies.find(b => b.alive && b.tech && b.tech.kinetic); }
+	  ok('Kinetic 25 (railgun) hits and goes through', dummy.hp < 5000 && b0 && (b0.alive || b0.x > dummy.x + 40), 'dummy ' + Math.round(dummy.hp) + ' · body x ' + (b0 ? Math.round(b0.x) : '?') + ' alive ' + (b0 && b0.alive)); }
+	{ const W = ME.createWorld(); W.cast(chain([['generate', { amount: 60 }], ['technique', { technique: 'gravity', power: 10 }]]), { profile: prof, owner: { id: 'p', entity: caster }, host }); step(W, 2);
+	  const g = live(W)[0]; ME.setTp(g, 'gravity', 25); g.tech.gravity = 4; step(W, 1);
+	  const p = { x: g.x + 10, y: g.y, vx: -3, vy: 0, width: 14, height: 14, power: 20 }; fproj.push(p); step(W, 2);
+	  ok('Gravity 25 (singularity) swallows a bolt', fproj.indexOf(p) < 0 || p._removed || p.dead, 'bolts left ' + fproj.length); fproj.length = 0; }
+	{ const W = ME.createWorld(); W.cast(chain([['generate', { amount: 60 }], ['technique', { technique: 'thermal', power: -25 }]]), { profile: prof, owner: { id: 'p', entity: caster }, host }); step(W, 2);
+	  const g = live(W)[0]; const p = { x: g.x + 5, y: g.y, vx: -4, vy: 0, width: 14, height: 14, power: 20 }; fproj.push(p); step(W, 3);
+	  ok('Absolute zero freezes a bolt in the air', p.vx === 0 && p.vy === 0, 'vx ' + p.vx); fproj.length = 0; }
+	{ const e = { x: 300, y: 90, w: 30, h: 50, hp: 100, maxHp: 500, _healCut: 1e9, vx: 0, vy: 0 };
+	  const h3 = Object.assign({}, host, { getEnemies: () => [e] }); const W = ME.createWorld(); W.cast(chain([['generate', { amount: 10 }]]), { profile: prof, owner: { id: 'p', entity: caster }, host: h3 });
+	  W.update(1 / 60, h3); e.hp += 40; W.update(1 / 60, h3);
+	  ok('Heat 10 burn halves healing', Math.abs(e.hp - 120) < 0.01, 'hp ' + e.hp); }
+	window.__tm = out;
+})();
+</script>

@@ -4,9 +4,9 @@
 'use strict';
 const path = require('path');
 const dir = path.join(__dirname, '..');
-require(path.join(dir, 'magic-engine.js'));
-require(path.join(dir, 'magic-techniques.js'));
-require(path.join(dir, 'magic-vows.js'));
+require(path.join(dir, 'js/magic/magic-engine.js'));
+require(path.join(dir, 'js/magic/magic-techniques.js'));
+require(path.join(dir, 'js/magic/magic-vows.js'));
 const ME = globalThis.MagicEngine, MV = globalThis.MagicVows;
 
 const out = [];

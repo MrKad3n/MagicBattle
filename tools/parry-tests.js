@@ -4,8 +4,8 @@
 'use strict';
 const path = require('path');
 const dir = path.join(__dirname, '..');
-require(path.join(dir, 'magic-engine.js'));
-require(path.join(dir, 'magic-techniques.js'));
+require(path.join(dir, 'js/magic/magic-engine.js'));
+require(path.join(dir, 'js/magic/magic-techniques.js'));
 const ME = globalThis.MagicEngine;
 const out = [];
 const ok = (name, pass, detail) => out.push({ name, pass: !!pass, detail: detail || '' });

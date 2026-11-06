@@ -1,279 +1,31 @@
-# StoryLine(just the story)
-
-GAME START
-Starting Region — Emberfall Valley
-
-A lush valley filled with forests and rolling hills.
-
-Major Location
-
-The City of Emberfall
-
-A medium-sized magical city where young mages train.
-
-Architecture:
-
-Stone buildings with glowing runic lanterns
-
-Mage towers rising above rooftops
-
-Market full of magical artifacts
-
-IMPORTANT NPCS (STARTING AREA)
-Archmage Thalen
-
-Elderly mage who runs the academy.
-
-Appearance:
-
-Long silver beard
-
-Blue robes covered in runic patterns
-
-Carries a floating spellbook
-
-Role:
-
-Teaches player basic spell creation
-
-Encourages exploration
-
-Hidden Detail:
-Sometimes he says strange things like:
-
-“You remind me of someone… though I cannot remember who.”
-
-This hints that the timeline has changed before.
-
-Mira the Spell Merchant
-
-Energetic traveling merchant.
-
-Appearance:
-
-Red cloak
-
-Large backpack full of scrolls
-
-Goggles on forehead
-
-Role:
-
-Sells spell fragments
-
-Provides hints about ruins
-
-Secret:
-She claims she has visited the world many times before, though she doesn't understand why she feels that way.
-
-Captain Dorn
-
-Commander of the city guard.
-
-Appearance:
-
-Heavy armor
-
-Scar across left eye
-
-Massive sword
-
-Role:
-
-Sends player on early quests
-
-Warns about monsters appearing across the land
-
-FIRST STORY ARC
-The Awakening of Ignaroth
-
-Rumors spread that an ancient dragon has awakened in the volcanic region.
-
-The dragon is Ignaroth.
-
-Region
-
-Ashfang Mountains
-
-Environment:
-
-Rivers of lava
-
-Black volcanic rock
-
-Ruined dragon temples
-
-Key Structure
-
-Temple of Cinders
-
-Inside lies ancient writings describing:
-
-“A force that bends time to shape destiny.”
-
-The dragon boss battle happens here.
-
-The player believes this dragon is the major threat.
-
-After defeating it, strange magical energy pulses across the world.
-
-SECOND STORY ARC
-The Frozen Catastrophe
-
-A distant northern region begins freezing rapidly.
-
-Region
-
-Frostveil Expanse
-
-Environment:
-
-Frozen lakes
-
-Ice storms
-
-Ancient glaciers
-
-Major Structure
-
-The Crystal Citadel
-
-A towering fortress made entirely of ice.
-
-Boss:
-Kryonax
-
-This titan appears to be freezing the land intentionally.
-
-After the fight, the player finds a strange artifact:
-
-A broken hourglass carved from black stone.
-
-IMPORTANT NPC (MID GAME)
-Scholar Elric
-
-Historian studying magical disasters.
-
-Appearance:
-
-Thin and pale
-
-Round glasses
-
-Always carrying scrolls
-
-Role:
-He explains that each magical disaster seems to occur in a precise order, as if something is controlling events.
-
-He begins researching chronomancy, a forbidden magic.
-
-THIRD STORY ARC
-The Earth Titan
-
-Earthquakes begin destroying cities.
-
-Boss:
-Terravox
-
-Region:
-Stoneheart Plateau
-
-Environment:
-
-Massive canyon cliffs
-
-Crumbling ruins
-
-Giant stone statues
-
-Structure:
-The Buried Vault
-
-Inside the vault are ancient murals showing:
-
-A hooded figure surrounded by clocks and broken timelines.
-
-WORLD EVENTS START CHANGING
-
-After defeating the third boss strange things begin happening:
-
-NPCs repeat dialogue they already said
-
-Enemies appear in places they shouldn't
-
-The sky flickers briefly
-
-The player occasionally sees ghostly versions of previous locations.
-
-LATE GAME REGION
-The Ruins of the Arcane Council
-
-A shattered magical city in the far east.
-
-Architecture:
-
-Floating towers
-
-Collapsed bridges
-
-Magical energy storms
-
-NPC here:
-
-The Grand Arcanist
-
-Leader of a hidden order trying to stop magical disasters.
-
-The player initially believes he is responsible for everything.
-
-He claims someone has been altering time itself.
-
-THE FALSE FINAL BOSS
-
-The player fights the Grand Arcanist.
-
-After defeat he reveals:
-
-“I tried to stop him… but time bends to his will.”
-
-Reality freezes.
-
-The world glitches.
-
-The Arcanist disappears.
-
-FINAL REGION
-The Chrono Citadel
-
-A fortress floating outside time.
-
-Architecture:
-
-Massive floating clockwork structures
-
-Bridges made of glowing energy
-
-Broken fragments of different timelines
-
-Inside lives the true mastermind:
-
-The Chrono Tyrant
-
-He reveals he has reset the timeline hundreds of times trying to prevent the world's destruction.
-
-Every boss the player defeated was part of his plan to maintain balance.
-
-The player unknowingly broke that balance.
-
-FINAL STORY MOMENT
-
-The Tyrant says:
-
-“I have lived this moment more times than the stars in the sky.
-Every path ends in ruin.
-Except one… where you never existed.”
-
-The boss fight begins.
+# Magic Battle
+
+## Project layout
+
+```
+index.html            the main menu / world map (the entry point — open this)
+pages/                the other game pages: dungeon.html (all play modes), inventory.html (spells, gear, Rune Forge),
+                      dungeons.html, raids.html. Each has <base href="../">, so every path inside them is written
+                      from the game's root folder (js/…, images/…, pages/…)
+js/core/              sign-in, cloud saves, loading screen, tutorials, gear, NPC chat, slot chooser
+js/magic/             the rune-magic engine, techniques, transmutation, tiers, vows, domains, Rune Forge, spell costs, rune mages
+js/combat/            melee, weapons, player rig, spell parry
+js/enemies/           bosses, minibosses, elite variants, enemy effects, the sandbox spawn menu
+js/dungeons/          shared dungeon systems (fluids, vision, skins, loot, special rooms) and fire/ ice/ jungle/ dungeons
+js/world/             the world map, the N-key "where am I" map and the EmberFall open world (emberfall/:
+                      one long side-scroller of grid roads, Frostmere's mountains, cold and blizzard).
+                      How to add new areas: docs/map-areas.md
+js/modes/             PvP, co-op, survival, the challenger raid
+css/                  stylesheets
+images/ audio/ data/  game assets (paths are relative to the root: "images/…")
+docs/                 design notes (map-areas.md: building new map areas; AIImageGen.MD: enemy sprite sheets)
+CLAUDE.md             short guide for AI assistants working in this repo
+tools/                dev-only: test pages (open tools/*.html through the local server), node test scripts,
+                      art generators, sim/ (simulation output), melee-prototype/
+legacy/               old copies and scripts the game no longer loads (kept for reference, not wired up)
+```
+
+Run it locally from this folder with `python -m http.server 8765` and open http://localhost:8765/.
 
 # Magic Battle Menu Assets
 

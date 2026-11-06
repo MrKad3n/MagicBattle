@@ -5,7 +5,7 @@
 const path = require('path');
 const dir = path.join(__dirname, '..');
 globalThis.window = globalThis;
-for(const f of ['magic-engine.js', 'magic-techniques.js', 'magic-vows.js', 'magic-domain.js', 'magic-domain-look.js', 'magic-domain-art.js']) require(path.join(dir, f));
+for(const f of ['js/magic/magic-engine.js', 'js/magic/magic-techniques.js', 'js/magic/magic-vows.js', 'js/magic/magic-domain.js', 'js/magic/magic-domain-look.js', 'js/magic/magic-domain-art.js']) require(path.join(dir, f));
 const ME = globalThis.MagicEngine, MD = globalThis.MagicDomain;
 
 const out = [];
@@ -150,8 +150,8 @@ const L = (p, kids) => ({ p: Object.assign({ who: 'foe', event: 'every', effect:
 {
 	const f1 = foe(); const S = world([f1]);
 	open(S, [ L({ event: 'every', period: 1, effect: 'stun', secs: 1 }), L({ event: 'every', period: 1, effect: 'slow', slowPct: 60, secs: 2 }), L({ event: 'every', period: 1, effect: 'bind', secs: 1 }) ]);
-	run(S, 1.6); const st = S.W.status.get(f1) || {};
-	ok('Stun, slow and bind reach the creature as statuses', !!st.stunned && !!st.slowed && !!st.bound, Object.keys(st).join(', '));
+	const seen = {}; for(let i = 0; i < 120; i++){ S.W.update(1 / 60, S.host); const st = S.W.status.get(f1) || {}; for(const k in st) seen[k] = 1; }      // each is held a while, then rests (stun ≤ ⅓ of the time)
+	ok('Stun, slow and bind reach the creature as statuses', !!seen.stunned && !!seen.slowed && !!seen.bound, Object.keys(seen).join(', '));
 }
 {
 	const f1 = foe(0, 3000), f2 = foe(0, 300); f1.hp = 2700; f2.hp = 60; const S = world([f1, f2]); f2.x = 300;
@@ -160,11 +160,18 @@ const L = (p, kids) => ({ p: Object.assign({ who: 'foe', event: 'every', effect:
 	ok('Execute kills only what is below the line', f1.hp > 2000 && f2.hp <= 0, 'healthy ' + r1(f1.hp) + ' · wounded ' + r1(f2.hp));
 }
 {
+	const fb = foe(0, 1000, { isBoss: true }), ff = foe(0, 1000); fb.hp = 120; ff.hp = 350; ff.x = 300; const S = world([fb, ff]);
+	open(S, [ L({ event: 'every', period: 1, effect: 'execute', executePct: 90 }) ]);
+	run(S, 2.5);
+	ok('Execute is capped: 30% for foes, 8% for bosses (a law asking for 90% gets neither kill)', fb.hp > 0 && ff.hp > 0, 'boss at 12% → ' + r1(fb.hp) + ' · foe at 35% → ' + r1(ff.hp));
+	ok('Law weights grow steeply with strength', MD.lawWeight({ event: 'every', effect: 'execute', executePct: 30 }, 0) > 3 * MD.lawWeight({ event: 'every', effect: 'damage', dmg: 20 }, 0) && MD.minCool({ effect: 'stun', secs: 3 }) >= 9, 'execute 30% ' + MD.lawWeight({ event: 'every', effect: 'execute', executePct: 30 }, 0) + ' · stun 3 s cooldown ' + MD.minCool({ effect: 'stun', secs: 3 }) + ' s');
+}
+{
 	const f1 = foe(); const S = world([f1]);
-	open(S, [ L({ event: 'always', effect: 'expose', exposePct: 100, secs: 4 }) ]);
+	open(S, [ L({ event: 'always', effect: 'expose', exposePct: 100, secs: 4 }) ]);      // asks for +100%: exposure is capped at +60%
 	run(S, 0.8); S.log.length = 0; f1.hp -= 100; run(S, 0.3);
 	const extra = S.log.filter(l => l.info && l.info.law).reduce((t, l) => t + l.d, 0);
-	ok('Expose: a blow taken inside hurts again (+100%)', extra > 70 && extra < 130, 'extra damage ' + r1(extra) + ' on a 100 blow');
+	ok('Expose: a blow taken inside hurts again (capped at +60%)', extra > 40 && extra < 80, 'extra damage ' + r1(extra) + ' on a 100 blow');
 }
 {
 	const f1 = foe(); const S = world([f1]); S.caster.hp = 40;
