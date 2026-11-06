@@ -453,7 +453,8 @@
 		const cold = E.coldAt(cx);
 		const wind = windAt(cx, t);
 		if (cold > 0.55) {
-			const rate = Math.min(4, (cold - 0.5) * 4 + wind * 4);
+			const bz = global.EmberfallCold && global.EmberfallCold.blizzard ? global.EmberfallCold.blizzard() : 0;
+			const rate = Math.min(4, (cold - 0.5) * 4 + wind * 4) * (1 - 0.8 * Math.min(1, bz));
 			for (let i = 0; i < rate; i++) if (Math.random() < 0.9) parts.push({ k: 'snow', x: cx + (Math.random() - 0.5) * 1800 - wind * 500, y: player.y - 520 - Math.random() * 260, vx: -0.4 - Math.random() * 0.6 - wind * 6, vy: 0.8 + Math.random() * 0.8, life: 0, max: 12, r: 1.4 + Math.random() * 1.4 });
 		} else if (cold > 0.4 && Math.random() < (cold - 0.4) * 2) {
 			// the first flurries on the wind

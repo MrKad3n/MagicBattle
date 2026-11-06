@@ -37,7 +37,7 @@
 
 		/* ------------------------------------------------------------ the drifts */
 		district(x(600), 'The Drifts');
-		scatter(x(620), x(6000), 320, ['rock-snow0', 'ice0'], 50, 120, 1611);
+		scatter(x(620), x(6000), 320, ['boulder-snow0', 'ice0'], 50, 120, 1611);
 		k.foe('frostMantis', x(3200), { range: 280, hp: 480 });
 		k.foe('frostWraith', x(5000), { range: 280, hp: 340 });
 

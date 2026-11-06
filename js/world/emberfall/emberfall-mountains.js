@@ -81,7 +81,132 @@
 		const haze = o.haze == null ? 0.25 : o.haze;
 		const rock = o.tone || [104, 116, 138];
 		const rockDark = [52, 60, 82];
+		/* painting: the range's layer between samples i0..i1, with the layer origin at ox and its horizon at hz */
+		function paint(ctx, ox, hz, sc, i0, i1, bottom) {
+			const SX = (i) => ox + (d0 + i * STEPL) * sc;
+			const SY = (i) => hz - ridge[i] * sc;
+			ctx.save();
+			// the rock body
+			ctx.beginPath();
+			ctx.moveTo(SX(i0), bottom);
+			for (let i = i0; i <= i1; i++) ctx.lineTo(SX(i), SY(i));
+			ctx.lineTo(SX(i1), bottom);
+			ctx.closePath();
+			const body = ctx.createLinearGradient(0, hz - hmax * sc, 0, hz + 300 * sc);
+			body.addColorStop(0, rgb(rock));
+			body.addColorStop(1, rgb(lerpRGB(rock, rockDark, 0.5)));
+			ctx.fillStyle = body;
+			ctx.fill();
+			ctx.save();
+			ctx.clip();
+			const ap = A();
+			// ridges and gullies running down the slopes, so the faces read as mountainsides, not stacked strata
+			ctx.lineCap = 'round';
+			for (let i = i0 - (i0 % 5); i <= i1; i += 5) {
+				if (i < 1 || i >= n - 1) continue;
+				const slope = (ridge[i + 1] - ridge[i - 1]) / (2 * STEPL);      // > 0: rising to the right
+				const len = (60 + hash(i * 7 + seed) * 160) * sc * Math.min(1, ridge[i] / (hmax * 0.6));
+				if (len < 20 * sc) continue;
+				const dir = slope > 0 ? -1 : 1;                                      // run down and away from the summit
+				const x0 = SX(i), y0 = SY(i) + snow[i] * sc * 0.6;
+				const dxl = dir * len * (0.25 + Math.min(0.5, Math.abs(slope) * 0.6));
+				ctx.strokeStyle = hash(i * 13 + seed) < 0.5 ? 'rgba(24,32,58,0.28)' : 'rgba(236,244,252,0.32)';
+				ctx.lineWidth = (2 + hash(i * 3 + seed) * 3) * sc;
+				ctx.beginPath();
+				ctx.moveTo(x0, y0);
+				ctx.quadraticCurveTo(x0 + dxl * 0.3, y0 + len * 0.5, x0 + dxl, y0 + len);
+				ctx.stroke();
+			}
+			if (ap && ap.pattern) {
+				ctx.globalAlpha = haze > 0 ? 0.12 : 0.22;
+				ctx.fillStyle = ap.pattern(ctx, 'rockfaceCold', ox, hz, sc * 0.8, sc * 0.8);
+				ctx.fillRect(SX(i0), hz - hmax * sc - 20, SX(i1) - SX(i0), bottom - hz + hmax * sc + 20);
+				ctx.globalAlpha = 1;
+			}
+			// shaded east flanks
+			for (const [a, b] of shade) {
+				if (b < i0 || a > i1) continue;
+				// the shadowed flank: from the summit down its east side, fading out toward the valley haze
+				const foot = hz + 60 * sc;
+				const sg = ctx.createLinearGradient(0, SY(a), 0, foot);
+				sg.addColorStop(0, 'rgba(18,26,50,0.4)');
+				sg.addColorStop(1, 'rgba(18,26,50,0)');
+				ctx.fillStyle = sg;
+				ctx.beginPath();
+				ctx.moveTo(SX(a), SY(a));
+				for (let i = a; i <= b; i++) ctx.lineTo(SX(i), SY(i));
+				ctx.lineTo(SX(b), foot);
+				ctx.lineTo(SX(a) + (SX(b) - SX(a)) * 0.2, foot);
+				ctx.closePath();
+				ctx.fill();
+			}
+			// snowfields hugging the ridge
+			ctx.beginPath();
+			ctx.moveTo(SX(i0), SY(i0));
+			for (let i = i0; i <= i1; i++) ctx.lineTo(SX(i), SY(i) - 1);
+			for (let i = i1; i >= i0; i--) ctx.lineTo(SX(i), SY(i) + snow[i] * sc);
+			ctx.closePath();
+			const sn = ctx.createLinearGradient(0, hz - hmax * sc, 0, hz);
+			sn.addColorStop(0, '#f6faff');
+			sn.addColorStop(1, '#c4d4e6');
+			ctx.fillStyle = sn;
+			ctx.fill();
+			// the snow on the shaded flanks is blue
+			ctx.fillStyle = 'rgba(70,96,150,0.28)';
+			for (const [a, b] of shade) {
+				if (b < i0 || a > i1) continue;
+				ctx.beginPath();
+				ctx.moveTo(SX(a), SY(a));
+				for (let i = a; i <= b; i++) ctx.lineTo(SX(i), SY(i));
+				for (let i = b; i >= a; i--) ctx.lineTo(SX(i), SY(i) + snow[i] * sc);
+				ctx.closePath();
+				ctx.fill();
+			}
+			// couloirs
+			// haze toward the foot of the range
+			const hzG = ctx.createLinearGradient(0, hz - hmax * sc * 0.5, 0, hz + 200 * sc);
+			hzG.addColorStop(0, 'rgba(214,226,240,0)');
+			hzG.addColorStop(1, 'rgba(214,226,240,' + (0.35 + haze).toFixed(2) + ')');
+			ctx.fillStyle = hzG;
+			ctx.fillRect(SX(i0), hz - hmax * sc * 0.5, SX(i1) - SX(i0), bottom - hz + hmax * sc * 0.5);
+			if (haze > 0) {
+				ctx.fillStyle = 'rgba(214,226,240,' + haze.toFixed(2) + ')';
+				ctx.fillRect(SX(i0), hz - hmax * sc - 40, SX(i1) - SX(i0), bottom - hz + hmax * sc + 40);
+			}
+			ctx.restore();
+			ctx.restore();
+		}
+		/* the range is cached in tiles of its own layer, painted once at a reduced resolution and moved about with
+		   drawImage, instead of rebuilding every path, gradient and texture fill each frame */
+		const TILE = 1024, RES = 0.6;
+		const tiles = new Map();
+		let tileSc = 0;
+		function tile(ti, sc, vh) {
+			if (sc !== tileSc) { tiles.clear(); tileSc = sc; }
+			let tc = tiles.get(ti);
+			if (tc) { tc.t = performance.now(); return tc; }
+			if (!A() || !A().texReady()) return null;
+			const top = Math.ceil(hmax * sc + 40);
+			const H = Math.ceil(top + vh * 0.62);
+			const cv = document.createElement('canvas');
+			cv.width = Math.ceil(TILE * RES); cv.height = Math.ceil(H * RES);
+			const g = cv.getContext('2d');
+			g.scale(RES, RES);
+			const ox = -ti * TILE;
+			const i0 = Math.max(0, Math.floor((-ox / sc - d0) / STEPL) - 2);
+			const i1 = Math.min(n - 1, Math.ceil(((TILE - ox) / sc - d0) / STEPL) + 2);
+			if (i1 > i0) paint(g, ox, top, sc, i0, i1, H + 4);
+			tc = { cv, top, H, t: performance.now() };
+			tiles.set(ti, tc);
+			if (tiles.size > 10) {
+				const old = [...tiles.entries()].sort((a, b) => a[1].t - b[1].t);
+				for (let k = 0; k < old.length - 8; k++) tiles.delete(old[k][0]);
+			}
+			return tc;
+		}
+		const L0 = d0, L1 = d0 + (n - 1) * STEPL;
 		const S = {
+			order: px,
 			x0: o.xa - reach, x1: o.xa + reach,
 			draw(ctx, cam, t, vw, vh) {
 				const camCX = cam.x + vw / 2, camCY = cam.y + vh / 2;
@@ -91,109 +216,28 @@
 				// the horizon sinks as you climb toward the anchor's height
 				const up = Math.max(0, Math.min(1, 1 - (camCY - o.ya) / 2400));
 				const hz = vh * ((o.h0 == null ? 0.48 : o.h0) + 0.24 * up);
-				const sc = vh / 840;
+				const sc = Math.round(vh / 840 * 100) / 100;
 				const ox = vw / 2 - (camCX - o.xa) * px;
-				const i0 = Math.max(0, Math.floor((-ox / sc - d0) / STEPL) - 2);
-				const i1 = Math.min(n - 1, Math.ceil(((vw - ox) / sc - d0) / STEPL) + 2);
-				if (i1 <= i0) return;
-				const SX = (i) => ox + (d0 + i * STEPL) * sc;
-				const SY = (i) => hz - ridge[i] * sc;
-				const bottom = vh + 40;
+				const a0 = Math.floor((Math.max(L0 * sc, -ox)) / TILE), a1 = Math.floor((Math.min(L1 * sc, vw - ox)) / TILE);
 				ctx.save();
 				ctx.globalAlpha = alpha;
-				// the rock body
-				ctx.beginPath();
-				ctx.moveTo(SX(i0), bottom);
-				for (let i = i0; i <= i1; i++) ctx.lineTo(SX(i), SY(i));
-				ctx.lineTo(SX(i1), bottom);
-				ctx.closePath();
-				const body = ctx.createLinearGradient(0, hz - hmax * sc, 0, hz + 300 * sc);
-				body.addColorStop(0, rgb(rock));
-				body.addColorStop(1, rgb(lerpRGB(rock, rockDark, 0.5)));
-				ctx.fillStyle = body;
-				ctx.fill();
-				ctx.save();
-				ctx.clip();
-				const ap = A();
-				// ridges and gullies running down the slopes, so the faces read as mountainsides, not stacked strata
-				ctx.lineCap = 'round';
-				for (let i = i0 - (i0 % 5); i <= i1; i += 5) {
-					if (i < 1 || i >= n - 1) continue;
-					const slope = (ridge[i + 1] - ridge[i - 1]) / (2 * STEPL);      // > 0: rising to the right
-					const len = (60 + hash(i * 7 + seed) * 160) * sc * Math.min(1, ridge[i] / (hmax * 0.6));
-					if (len < 20 * sc) continue;
-					const dir = slope > 0 ? -1 : 1;                                      // run down and away from the summit
-					const x0 = SX(i), y0 = SY(i) + snow[i] * sc * 0.6;
-					const dxl = dir * len * (0.25 + Math.min(0.5, Math.abs(slope) * 0.6));
-					ctx.strokeStyle = hash(i * 13 + seed) < 0.5 ? 'rgba(24,32,58,0.28)' : 'rgba(236,244,252,0.32)';
-					ctx.lineWidth = (2 + hash(i * 3 + seed) * 3) * sc;
-					ctx.beginPath();
-					ctx.moveTo(x0, y0);
-					ctx.quadraticCurveTo(x0 + dxl * 0.3, y0 + len * 0.5, x0 + dxl, y0 + len);
-					ctx.stroke();
+				for (let ti = a0; ti <= a1; ti++) {
+					const tc = tile(ti, sc, vh);
+					if (!tc) continue;
+					const dy = hz - tc.top;
+					ctx.drawImage(tc.cv, Math.floor(ox + ti * TILE), Math.floor(dy), TILE + 1, tc.H);
+					// anything below the tile is the hazy foot of the range
+					if (dy + tc.H < vh) {
+						ctx.fillStyle = 'rgb(176,188,206)';
+						ctx.fillRect(Math.floor(ox + ti * TILE), Math.floor(dy + tc.H) - 1, TILE + 1, vh - dy - tc.H + 2);
+					}
 				}
-				if (ap && ap.pattern) {
-					ctx.globalAlpha = alpha * (haze > 0 ? 0.12 : 0.22);
-					ctx.fillStyle = ap.pattern(ctx, 'rockfaceCold', ox, hz, sc * 0.8, sc * 0.8);
-					ctx.fillRect(SX(i0), hz - hmax * sc - 20, SX(i1) - SX(i0), bottom - hz + hmax * sc + 20);
-					ctx.globalAlpha = alpha;
-				}
-				// shaded east flanks
-				for (const [a, b] of shade) {
-					if (b < i0 || a > i1) continue;
-					// the shadowed flank: from the summit down its east side, fading out toward the valley haze
-					const foot = hz + 60 * sc;
-					const sg = ctx.createLinearGradient(0, SY(a), 0, foot);
-					sg.addColorStop(0, 'rgba(18,26,50,0.4)');
-					sg.addColorStop(1, 'rgba(18,26,50,0)');
-					ctx.fillStyle = sg;
-					ctx.beginPath();
-					ctx.moveTo(SX(a), SY(a));
-					for (let i = a; i <= b; i++) ctx.lineTo(SX(i), SY(i));
-					ctx.lineTo(SX(b), foot);
-					ctx.lineTo(SX(a) + (SX(b) - SX(a)) * 0.2, foot);
-					ctx.closePath();
-					ctx.fill();
-				}
-				// snowfields hugging the ridge
-				ctx.beginPath();
-				ctx.moveTo(SX(i0), SY(i0));
-				for (let i = i0; i <= i1; i++) ctx.lineTo(SX(i), SY(i) - 1);
-				for (let i = i1; i >= i0; i--) ctx.lineTo(SX(i), SY(i) + snow[i] * sc);
-				ctx.closePath();
-				const sn = ctx.createLinearGradient(0, hz - hmax * sc, 0, hz);
-				sn.addColorStop(0, '#f6faff');
-				sn.addColorStop(1, '#c4d4e6');
-				ctx.fillStyle = sn;
-				ctx.fill();
-				// the snow on the shaded flanks is blue
-				ctx.fillStyle = 'rgba(70,96,150,0.28)';
-				for (const [a, b] of shade) {
-					if (b < i0 || a > i1) continue;
-					ctx.beginPath();
-					ctx.moveTo(SX(a), SY(a));
-					for (let i = a; i <= b; i++) ctx.lineTo(SX(i), SY(i));
-					for (let i = b; i >= a; i--) ctx.lineTo(SX(i), SY(i) + snow[i] * sc);
-					ctx.closePath();
-					ctx.fill();
-				}
-				// couloirs
-				// haze toward the foot of the range
-				const hzG = ctx.createLinearGradient(0, hz - hmax * sc * 0.5, 0, hz + 200 * sc);
-				hzG.addColorStop(0, 'rgba(214,226,240,0)');
-				hzG.addColorStop(1, 'rgba(214,226,240,' + (0.35 + haze).toFixed(2) + ')');
-				ctx.fillStyle = hzG;
-				ctx.fillRect(SX(i0), hz - hmax * sc * 0.5, SX(i1) - SX(i0), bottom - hz + hmax * sc * 0.5);
-				if (haze > 0) {
-					ctx.fillStyle = 'rgba(214,226,240,' + haze.toFixed(2) + ')';
-					ctx.fillRect(SX(i0), hz - hmax * sc - 40, SX(i1) - SX(i0), bottom - hz + hmax * sc + 40);
-				}
-				ctx.restore();
 				ctx.restore();
 			}
 		};
-		W.backStructs = W.backStructs || [];
-		W.backStructs.push(S);
+		W.farStructs = W.farStructs || [];
+		W.farStructs.push(S);
+		W.farStructs.sort((a, b) => a.order - b.order);
 		return S;
 	}
 
@@ -282,5 +326,239 @@
 		} });
 	}
 
-	global.EmberfallMountains = { range, cliff };
+	/* ------------------------------------------------------------------ jagged faces
+	   face(u0, lo, hi, o) → ground keys for a cliff face that is slanted and broken, not a flat wall. It runs from
+	   (u0, lo) to height hi going right (heights are B-offsets: climbing means hi < lo; o.down for a face falling to
+	   the right). Every piece is at least o.min steep (default 1.8 rise per px), so with the slip rule
+	   (emberfall-world.js) there is no footing anywhere on it: a plain jump from the foot cannot reach the top, and
+	   you cannot jump again from the face. Returns { pts, end }: keys to splice into E.ground, and the u it ends at. */
+	function face(u0, lo, hi, o) {
+		o = o || {};
+		const seed = o.seed || Math.round(u0);
+		const R = Math.abs(lo - hi);
+		const n = Math.max(4, Math.round(R / (o.chunk || 70)));
+		const minS = o.min || 1.8, maxS = o.max || 6;
+		const sgn = hi < lo ? -1 : 1;
+		const pts = [[Math.round(u0), Math.round(lo)]];
+		let u = u0, y = lo;
+		for (let i = 0; i < n; i++) {
+			const r = hash(seed + i * 17);
+			const dy = (R / n) * (0.55 + hash(seed + i * 29) * 0.9);
+			// most pieces steep, now and then a near-vertical tooth, never a ledge
+			const sl = r < 0.22 ? 9 + r * 20 : minS + (maxS - minS) * hash(seed + i * 41);
+			u += Math.max(2, dy / sl);
+			y += sgn * dy;
+			if ((sgn < 0 && y < hi) || (sgn > 0 && y > hi)) y = hi;
+			pts.push([Math.round(u), Math.round(y)]);
+			if (y === hi) break;
+		}
+		if (y !== hi) { u += Math.max(2, Math.abs(hi - y) / maxS); pts.push([Math.round(u), Math.round(hi)]); }
+		return { pts, end: Math.round(u) };
+	}
+
+	/* crags(W, E, x0, x1, o): broken rock along a face between world x0 and x1 — slabs and spurs jutting out of the
+	   rock with lit, snowy tops, shadowed undersides and icicles. Drawn over the terrain; no collision. */
+	function crags(W, E, x0, x1, o) {
+		o = o || {};
+		const seed = o.seed || Math.round(x0);
+		const side = o.side || 1;          // 1: the face looks left (it rises to the right); -1: it looks right
+		const yTop = Math.min(E.surf(x0), E.surf(x1)), yBot = Math.max(E.surf(x0), E.surf(x1));
+		const spurs = [];
+		const N = Math.max(3, Math.round((yBot - yTop) / 55));
+		for (let i = 0; i < N; i++) {
+			const ty = yBot - (yBot - yTop) * ((i + 0.3 + hash(seed + i) * 0.4) / N);
+			let fx = x0;
+			for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x += 2) {
+				const sy = E.surf(x);
+				if ((side > 0 && sy <= ty) || (side < 0 && sy >= ty)) { fx = x; break; }
+			}
+			spurs.push({ x: fx, y: ty, w: 26 + hash(seed + i * 7) * 70, h: 16 + hash(seed + i * 11) * 40, t: hash(seed + i * 13) });
+		}
+		// painted once into a small canvas (all of it is static), then just drawn
+		const bx0 = Math.min(x0, x1) - 120, bx1 = Math.max(x0, x1) + 120, by0 = yTop - 80, by1 = yBot + 80;
+		let cache = null;
+		function paint() {
+			const cv = document.createElement('canvas');
+			cv.width = Math.ceil(bx1 - bx0); cv.height = Math.ceil(by1 - by0);
+			const ctx = cv.getContext('2d');
+			const cam = { x: bx0, y: by0 };
+			const ap = A();
+			if (!ap || !ap.texReady || !ap.texReady()) return null;
+			const pat = ap.pattern ? ap.pattern(ctx, 'rockfaceCold', -cam.x % 300, -cam.y % 300) : '#6a7488';
+			ctx.save();
+			for (const sp of spurs) {
+				const sx = sp.x - cam.x, sy = sp.y - cam.y;
+				const out = -side;      // out of the face, into the air
+				const peakY = sy - sp.h * (0.5 + sp.t * 0.4);
+				ctx.beginPath();
+				ctx.moveTo(sx + side * 10, sy - sp.h * 0.2);
+				ctx.lineTo(sx + out * sp.w * 0.55, peakY);
+				ctx.lineTo(sx + out * sp.w, sy - sp.h * 0.15);
+				ctx.lineTo(sx + out * sp.w * 0.7, sy + sp.h * 0.5);
+				ctx.lineTo(sx + out * sp.w * 0.25, sy + sp.h * 0.8);
+				ctx.lineTo(sx + side * 10, sy + sp.h);
+				ctx.closePath();
+				ctx.fillStyle = pat;
+				ctx.fill();
+				const g = ctx.createLinearGradient(0, sy - sp.h, 0, sy + sp.h);
+				g.addColorStop(0, 'rgba(255,255,255,0.18)');
+				g.addColorStop(0.45, 'rgba(0,0,0,0)');
+				g.addColorStop(1, 'rgba(12,18,38,0.55)');
+				ctx.fillStyle = g;
+				ctx.fill();
+				ctx.fillStyle = 'rgba(240,246,252,0.95)';
+				ctx.beginPath();
+				ctx.moveTo(sx + side * 8, sy - sp.h * 0.2 - 3);
+				ctx.lineTo(sx + out * sp.w * 0.55, peakY - 4);
+				ctx.lineTo(sx + out * sp.w * 0.92, sy - sp.h * 0.18 - 2);
+				ctx.lineTo(sx + out * sp.w * 0.55, peakY + 3);
+				ctx.closePath();
+				ctx.fill();
+				if (sp.w > 60) {
+					ctx.fillStyle = 'rgba(210,235,255,0.85)';
+					for (let k = 0; k < 4; k++) {
+						const ix = sx + out * sp.w * (0.3 + k * 0.15), il = 8 + hash(seed + k + sp.x) * 18;
+						ctx.beginPath();
+						ctx.moveTo(ix - 2.5, sy + sp.h * 0.55);
+						ctx.lineTo(ix, sy + sp.h * 0.55 + il);
+						ctx.lineTo(ix + 2.5, sy + sp.h * 0.55);
+						ctx.fill();
+					}
+				}
+			}
+			ctx.restore();
+			return cv;
+		}
+		W.structs.push({ x0: bx0, x1: bx1, draw(ctx, cam) {
+			if (bx1 - cam.x < 0 || bx0 - cam.x > ctx.canvas.width || by1 - cam.y < 0 || by0 - cam.y > ctx.canvas.height) return;
+			if (!cache) cache = paint();
+			if (cache) ctx.drawImage(cache, Math.floor(bx0 - cam.x), Math.floor(by0 - cam.y));
+		} });
+	}
+
+	/* massif(W, E, o): the mountain itself, standing up out of the ground right behind the path (no parallax): a rock
+	   mass whose top is the walkable surface plus a profile of summits, so the slope you climb is only the near face
+	   of something far bigger. Snow on the high ground, ribs and gullies, haze at its foot.
+	     o = { x0, x1, peaks: [[x, above, wl, wr], ...] (world x, height above the path), seed } */
+	function massif(W, E, o) {
+		const seed = o.seed || 7;
+		const above = (x) => {
+			let best = 0;
+			for (const [px, h, wl, wr] of o.peaks) {
+				const w = x < px ? wl : wr;
+				const t = Math.abs(x - px) / w;
+				best = Math.max(best, h * Math.max(0, 1 - Math.pow(t, 0.75)));
+			}
+			const k = Math.min(1, best / 300);
+			return best + ((vnoise(x / 70, seed) - 0.5) * 50 + (vnoise(x / 23, seed + 3) - 0.5) * 16) * k;
+		};
+		/* one height range for the whole massif, so the snow and haze shading match from tile to tile (no seams) */
+		let span = null;
+		function getSpan() {
+			if (span) return span;
+			let lo = Infinity, hi = -Infinity;
+			for (let x = o.x0; x <= o.x1; x += 48) { const sf = E.surf(x); lo = Math.min(lo, sf - Math.max(0, above(x))); hi = Math.max(hi, sf + 60); }
+			span = { lo, hi };
+			return span;
+		}
+		/* painted once per 1024 px of world into a half-resolution tile (it is background, and it never moves) */
+		const TILE = 1024, RES = 0.5, ST = 12;
+		const tiles = new Map();
+		function tile(ti) {
+			let tc = tiles.get(ti);
+			if (tc) { tc.t = performance.now(); return tc; }
+			if (!A() || !A().texReady()) return null;
+			const a0 = Math.max(o.x0, ti * TILE), a1 = Math.min(o.x1, (ti + 1) * TILE);
+			if (a1 <= a0) { tc = { empty: true, t: 0 }; tiles.set(ti, tc); return tc; }
+			const xs = [], tops = [], bots = [], ab = [];
+			let minTop = Infinity, maxBot = -Infinity;
+			for (let x = a0 - ST; x <= a1 + ST; x += ST) {
+				const ax = Math.max(0, above(x));
+				const sf = E.surf(x);
+				xs.push(x); ab.push(ax);
+				tops.push(sf - ax); bots.push(sf + 60);
+				minTop = Math.min(minTop, sf - ax); maxBot = Math.max(maxBot, sf + 60);
+			}
+			const oy = Math.floor(minTop - 20), H = Math.ceil(maxBot - oy + 10), ox = ti * TILE;
+			const cv = document.createElement('canvas');
+			cv.width = Math.ceil(TILE * RES); cv.height = Math.max(1, Math.ceil(H * RES));
+			const g = cv.getContext('2d');
+			g.scale(RES, RES);
+			const X_ = (i) => xs[i] - ox, T_ = (i) => tops[i] - oy, B_ = (i) => bots[i] - oy;
+			const ap = A();
+			g.beginPath();
+			g.moveTo(X_(0), B_(0));
+			for (let i = 0; i < xs.length; i++) g.lineTo(X_(i), T_(i));
+			for (let i = xs.length - 1; i >= 0; i--) g.lineTo(X_(i), B_(i));
+			g.closePath();
+			g.fillStyle = 'rgb(92,104,128)';
+			g.fill();
+			g.save();
+			g.clip();
+			if (ap && ap.pattern) {
+				g.globalAlpha = 0.5;
+				g.fillStyle = ap.pattern(g, 'rockfaceCold', -ox % 300, -oy % 300);
+				g.fillRect(-20, 0, TILE + 40, H);
+				g.globalAlpha = 1;
+			}
+			// ribs and gullies running down the mass
+			g.lineCap = 'round';
+			for (let i = 1; i < xs.length - 1; i++) {
+				const ci = Math.floor(xs[i] / ST);
+				if (hash(ci * 7 + seed) > 0.14 || ab[i] < 120) continue;
+				const dir = tops[i + 1] < tops[i - 1] ? -1 : 1;
+				const len = ab[i] * (0.4 + hash(ci + seed) * 0.5);
+				g.strokeStyle = hash(ci * 3 + seed) < 0.5 ? 'rgba(20,28,52,0.32)' : 'rgba(236,244,252,0.3)';
+				g.lineWidth = 3 + hash(ci * 5 + seed) * 4;
+				g.beginPath();
+				g.moveTo(X_(i), T_(i) + 10);
+				g.quadraticCurveTo(X_(i) + dir * len * 0.15, T_(i) + len * 0.5, X_(i) + dir * len * 0.3, T_(i) + len);
+				g.stroke();
+			}
+			// snow: deep on the high ground, a skin elsewhere
+			g.beginPath();
+			for (let i = 0; i < xs.length; i++) g.lineTo(X_(i), T_(i) - 1);
+			for (let i = xs.length - 1; i >= 0; i--) g.lineTo(X_(i), T_(i) + 14 + Math.min(260, ab[i] * 0.35) * (0.6 + vnoise(xs[i] / 120, seed + 9) * 0.8));
+			g.closePath();
+			const SP = getSpan();
+			const sn = g.createLinearGradient(0, SP.lo - oy, 0, SP.lo - oy + 1400);
+			sn.addColorStop(0, '#f6faff');
+			sn.addColorStop(1, '#c6d6e8');
+			g.fillStyle = sn;
+			g.fill();
+			// haze toward its foot, so the mass sits behind the path rather than on it
+			const hz = g.createLinearGradient(0, SP.lo - oy, 0, SP.hi - oy);
+			hz.addColorStop(0, 'rgba(200,214,232,0.08)');
+			hz.addColorStop(1, 'rgba(200,214,232,0.38)');
+			g.fillStyle = hz;
+			g.fillRect(-20, 0, TILE + 40, H);
+			g.restore();
+			tc = { cv, oy, H, t: performance.now() };
+			tiles.set(ti, tc);
+			if (tiles.size > 8) {
+				const old = [...tiles.entries()].sort((p, q) => p[1].t - q[1].t);
+				for (let k = 0; k < old.length - 6; k++) tiles.delete(old[k][0]);
+			}
+			return tc;
+		}
+		const S = {
+			order: 1,
+			x0: o.x0, x1: o.x1,
+			draw(ctx, cam, t, vw, vh) {
+				const a0 = Math.max(o.x0, cam.x - 40), a1 = Math.min(o.x1, cam.x + vw + 40);
+				if (a1 <= a0) return;
+				for (let ti = Math.floor(a0 / TILE); ti <= Math.floor(a1 / TILE); ti++) {
+					const tc = tile(ti);
+					if (!tc || tc.empty || tc.oy - cam.y > vh || tc.oy + tc.H - cam.y < 0) continue;
+					ctx.drawImage(tc.cv, Math.floor(ti * TILE - cam.x), Math.floor(tc.oy - cam.y), TILE + 1, tc.H);
+				}
+			}
+		};
+		W.farStructs = W.farStructs || [];
+		W.farStructs.push(S);
+		W.farStructs.sort((p, q) => p.order - q.order);
+		return S;
+	}
+
+	global.EmberfallMountains = { range, cliff, face, crags, massif };
 })(typeof window !== 'undefined' ? window : globalThis);

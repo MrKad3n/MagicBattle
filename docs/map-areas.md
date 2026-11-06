@@ -21,9 +21,9 @@ A guide for AIs (and people) adding new areas to the open world: where the code 
 
 ### One long world
 - All of EmberFall is a single side-scroller, built in `js/world/emberfall/`.
-- `emberfall-world.js` has the constants `WORLD_W = 420000`, `BASE = 5800` and `WORLD_H = 7600`.
+- `emberfall-world.js` has the constants `WORLD_W = 420000`, `BASE = 8800` and `WORLD_H = 10600`.
 - **y grows downward.** Heights are written relative to `B` (= `BASE`), so `B - 2000` is 2000 px *above* the base line.
-- **The camera can't go above y = 0**, so the highest walkable ground is about `B - 5000`. If you need higher, raise `BASE` and `WORLD_H` by the same amount; everything is laid out relative to `B`.
+- **The camera can't go above y = 0**, so the highest walkable ground is about `B - 7800` (the crossings' saddles sit at about `B - 7300` to `B - 7600`). If you need higher, raise `BASE` and `WORLD_H` by the same amount; everything is laid out relative to `B`.
 - **Each grid road is 22000 px long** and has its own x range. Moving right is always either **north** (for column roads) or **east** (for row roads).
 
 ### The road table (current)
@@ -157,15 +157,24 @@ New areas must match the world map. This is the terrain the owner drew over `coo
 - **Walkable slope:** up to about 0.6 rise per px (anything under 1 works, but steep slopes feel bad).
 - **A plain jump** rises about **360 px** (`jumpPow −20`, gravity 0.55). There is no double jump.
 - **A self-cast knockback launch** adds about **49 px per Power point** of height (`Power × 5.2` px/frame, eased over 20 frames).
-- **Blocking faces must be sheer:** the whole rise has to happen inside **one 8 px column**, written `[u, low], [u + 8, high]`. Any slope, even a steep one, can be climbed by jumping and pushing into it. The terrain is a heightfield, so there are no overhangs.
+- **Steep rock has no footing (slip zones).** Inside a `k.slip(x0, x1)` zone, ground steeper than `E.SLIP` (1.25 rise per px, averaged over 20 px) can't be stood on. You slide off downhill and can't jump from it (`collide` in `emberfall-world.js`). This is what lets a cliff face be slanted and jagged and still be a lock.
+- **Sliding is real motion:** speed builds with gravity × the rock's steepness (up to 15 px per frame along the slope). You move along the surface and carry a little speed out onto the snow at the bottom. A fall onto steep rock keeps part of its speed.
+- **Outside a slip zone, any slope can be climbed** by jumping and pushing into it, because you land on the slope and jump again. Only a rise inside one 8 px column blocks it there. Always put mountain faces inside a slip zone.
+- **Build faces with `EmberfallMountains.face(...)`.** Every piece it makes is at least 1.8 steep, and its keys must be **straight segments** (`'l'`). The cosine easing between ordinary keys leaves a tiny flat foothold at every key, and a plain jump can climb those. The crossing files show how: mark the key before the face and every face key `'l'`.
 - **A step down you can jump back up** must be **≤ 300 px**. Use this everywhere on the far side of a lock, so nobody gets stranded.
 
 ### Mountain locks
 - Mountains are **progression locks**. A plain jump must never clear a band; movement magic must.
-- **Frostmere Wall (west, easier):** bands of 560–620 px. That needs about Power 5–6 from the top of a jump, or two launches.
-- **Rimefang Col (east, harder):** bands of 720–740 px plus a gale (`k.gale`). That needs about Power 8, or two Power 5 launches.
-- **Shape a crossing like a real mountain:** foothills → cliff bands with steep snowfields and a crevasse between them → a **saddle between peaks** → a long descent with ≤ 300 px rock steps, a glacier and a moraine → the valley. Avoid flat shelves stacked like terraces.
-- **Draw the mountains** with `EmberfallMountains.range(...)` (peaks behind the path) and `EmberfallMountains.cliff(...)` on every band and step. See §5.
+- **Frostmere Wall (west, easier):** about 5000 px up to the saddle. Six slanted, jagged faces of 580–620 px, with snowfields between them. That needs about Power 5–7 from the top of a jump, or two Power 5 launches.
+- **Rimefang Col (east, harder):** about 4400 px up to the notch. Five faces of 710–730 px, plus gusting gales on the snowfields (`k.gale`). That needs about Power 8–9, or two Power 5 launches.
+- **Shape a crossing like a real mountain:** foothills → jagged faces with snowfields between them (one can be a hanging bowl or gullet) → a **saddle in a V between two summits** → a long descent with snow slopes and broken rock steps of ≤ 280 px (made with `face(..., { min: 1.9 })` falling) → a moraine → the valley.
+  - **Let the code work out the heights.** The crossing files build the profile with small helpers (`climb`, `field`, `drop`, `slope`), and the descent's slopes take whatever height the rock steps don't, so the road lands exactly on the valley floor.
+  - **Keep the plan** (`W.plans.<id>` lists the faces, steps and fields) so the content and the tests can find them.
+- **Draw the mountains:**
+  - `EmberfallMountains.massif(...)` for the mountain itself, rising right behind the path. Put its summits right beside the saddle (within about 250 px, flanks about 1000 px wide), so the saddle sits in a V.
+  - `EmberfallMountains.range(...)` for the parallax peaks behind (`hs: 0.8` for the near range).
+  - `EmberfallMountains.crags(...)` on every face and step.
+  - See §5.
 - **Add `k.crest(...)` on the saddle** (it sets the `ef_frostmere_crossed` flag) and strong cold there (`k.cold`, rate 3–4).
 - **Test every band** with the climb simulation in §7.
 
@@ -214,9 +223,22 @@ Warmth also comes from being indoors, casting fire spells, and the Warming Draug
   - Heights and widths are drawn at 55% (`hs`, `ws`).
   - Typical setup: a near range (`px 0.42`, `haze 0`) plus a far one (`px 0.2`, `haze 0.28`, `h0 0.44`).
   - Put the anchor on the saddle, with the tallest peaks either side of it.
-- `EmberfallMountains.cliff(W, x, top, bottom, { seed, side })`
-  - Rock-buttress dressing on a sheer face: jagged rock, snow ledges, cornice, icicles, scree.
+- `EmberfallMountains.face(u0, lo, hi, { seed, min, max, chunk })` → `{ pts, end }`
+  - The ground keys for a jagged, slanted face from height `lo` to `hi`. Each piece's steepness is between `min` (default 1.8) and `max` (default 6), with the odd near-vertical tooth.
+  - Splice `pts` into `E.ground` as straight segments.
+- `EmberfallMountains.crags(W, E, x0, x1, { seed, side })`
+  - Broken rock spurs along a face, with snowy tops, shadowed undersides and icicles.
   - `side: 1` for a face rising to the right; `-1` for a step down to the right.
+- `EmberfallMountains.massif(W, E, { x0, x1, peaks: [[x, above, wl, wr], ...], seed })`
+  - The mountain mass itself, drawn just behind the path with no parallax. Its top is the walkable ground plus a profile of summits, with snow, ribs and gullies, and haze.
+- `EmberfallMountains.cliff(W, x, top, bottom, { seed, side })`: the older dressing for a perfectly sheer face (buttress, cornice, icicles). Prefer `face` + `crags`.
+- `k.slip(x0, x1)`: a slip zone (see §4). Every mountain crossing needs one covering its faces and steps.
+
+### Drawing layers and performance
+- **The far layer.** `W.farStructs` is drawn right after the sky, before every building and back prop, in `order` (smaller = farther). Ranges use their parallax as their `order`; the massif uses 1. Anything that is *scenery behind the world* belongs here, not in `W.backStructs` (which draws over back-layer props).
+- **Cache static art.** Ranges and the massif are painted once into tiles (ranges at 60% resolution in their own layer; the massif at 50% in world tiles of 1024 px). `crags` are painted once into a canvas. Don't rebuild paths, gradients or texture fills every frame for things that never change.
+- **Per-frame effects must batch.** For example, the blizzard strokes its snow in three depth bands, one path each. Don't create a gradient or change the stroke style once per particle.
+- **Anchor shading to world heights, not tile heights.** Otherwise each tile's gradient differs and you get vertical seams.
 
 ### Scenery and people
 | Call | Purpose |
@@ -232,11 +254,11 @@ Warmth also comes from being indoors, casting fire spells, and the Warming Draug
 | `F.flag(k)` / `F.setFlag(k)` | Story flags (`localStorage magicBattle_ef_<k>`) |
 
 ### Art that looks right (and art to avoid)
-- **Snow and rock:** `rock-snow0`, `boulder-snow0`, `ice0`, `ice1`, `dead-snow0`, `stump-snow0`, `log-snow0`, `icicles0`.
+- **Snow and rock:** `boulder-snow0`, `ice0`, `ice1`, `dead-snow0`, `stump-snow0`, `log-snow0`, `icicles0`.
 - **Trees, frost to snow:** `pine-frost0/1`, `pine-snow0/1/2`, `spruce-snow0`.
 - **Buildings:** `crag` `ruin` `ruinGate` `tower` `marker` `shelter` `aqueduct` `mineMouth` `bridge` `wall`.
 - **Avoid on high or snowy ground:**
-  - `rock-snow1` looks like a dark green hedge.
+  - `rock-snow0` and `rock-snow1` look like snowy green hedges, not rocks. They're fine in a snowy forest, but never on bare mountain or snowfield.
   - `rock-cold0` is mossy and green.
   - `bush-snow0`, `heather0` and `fern*` are brush.
   - Big `crag` buildings used as a backdrop read as pillars, not mountains. Use `EmberfallMountains.range` instead.
@@ -275,7 +297,8 @@ Warmth also comes from being indoors, casting fire spells, and the Warming Draug
   - steps over 60 px that you didn't mean to make;
   - material changes, especially `0` (no surface — a bare strip);
   - props whose ground varies by more than 60 px across their width (they float or stick in a slope).
-- **Climb test:** step a fake entity through `E.collide` with jump −20, gravity 0.55, speed 5, and a launch of `Power × 5.2` eased over 20 frames, into each band.
+- **Climb test:** step a fake entity through `E.collide` with jump −20, gravity 0.55, speed 5, and a launch of `Power × 5.2` eased over 20 frames, into each face from `W.plans.<id>`. Let it **retry jumping whenever it's on the ground**: that's what catches a hidden foothold.
+- **Snowfield check:** every snowfield in the plan must be walkable, with `|E.slope(x)| ≤ 1.0` everywhere on it.
   - A jump alone must fail.
   - The intended Power must succeed.
   - Walking back over every descent step must succeed.

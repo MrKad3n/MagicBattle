@@ -125,6 +125,8 @@
 		if (blend < 0.995) {
 			E.drawSky(ctx, camera, vw, vh);
 			if (Life) Life.drawSkyLife(ctx, camera, vw, vh);
+			// the far layer: mountain ranges and massifs (emberfall-mountains.js), behind every building and prop
+			for (const s of W.farStructs || []) if (s.x1 > camera.x - 300 && s.x0 < camera.x + vw + 300) s.draw(ctx, camera, 0, vw, vh);
 			for (const b of W.back) if (inView(b.x, b.w, camera, vw)) E.drawBuilding(ctx, camera, b);
 			for (const p of E.propsNear('back', camera.x, camera.x + vw, PB_BACK)) E.drawSprite(ctx, camera, p);
 			if (Life) Life.drawBehind(ctx, camera, vw, vh);

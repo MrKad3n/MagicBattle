@@ -40,7 +40,7 @@
 		/* ------------------------------------------------------------ I2 */
 		district(x(600), 'The Plain of Lights');
 		k.junction(x(640), [{ label: 'The I2 Snow Camp', way: 'North & South', to: 'I2_col', point: -1 }], { snowy: true });
-		scatter(x(620), x(6400), 360, ['rock-snow0', 'ice0'], 50, 110, 1811);
+		scatter(x(620), x(6400), 360, ['boulder-snow0', 'ice0'], 50, 110, 1811);
 		k.foe('frostMantis', x(3400), { range: 300, hp: 480 });
 
 		/* ------------------------------------------------------------ Glasswater */
@@ -68,7 +68,7 @@
 		k.foe('snowBeast', x(16000), { range: 320, hp: 1000 });
 		k.foe('snowBeast', x(16700), { range: 260, hp: 1000 });
 		k.foe('snowBeast', x(17500), { range: 300, hp: 1200, name: 'The Old Bull' });
-		scatter(x(15200), x(21000), 340, ['rock-snow0'], 50, 120, 1831);
+		scatter(x(15200), x(21000), 340, ['boulder-snow0'], 50, 120, 1831);
 		k.junction(x(20100), [{ label: 'The J2 Ice-Shelter', way: 'North & South', to: 'J2_col', point: 1 }], { snowy: true });
 		void W; void F;
 	});

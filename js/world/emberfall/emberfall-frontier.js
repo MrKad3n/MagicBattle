@@ -356,6 +356,8 @@
 			crest(x0, x1, y, name) { W.crests.push({ x0, x1, y, name }); },
 			/* a gale (emberfall-cold.js): gusts that shove the player toward −x (back south, off the shelves) */
 			gale(x0, x1, push) { W.gales.push({ x0, x1, push }); },
+			/* a slip zone: steep rock here (steeper than E.SLIP) gives no footing — you slide off and cannot jump from it */
+			slip(x0, x1) { W.slips.push({ x0, x1 }); },
 			/* a blizzard (emberfall-cold.js): a whiteout of driving snow from x0 to x1 at strength k, easing in over `ramp` */
 			blizzard(x0, x1, k, ramp) { W.blizzards.push({ x0, x1, k, ramp: ramp || 0 }); }
 		});

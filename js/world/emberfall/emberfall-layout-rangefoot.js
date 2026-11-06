@@ -57,7 +57,7 @@
 		/* ------------------------------------------------------------ I3: the cairn end */
 		district(x(600), 'Under the Wall');
 		k.junction(x(640), [{ label: 'The Hunters’ Cairn', way: 'North & South', to: 'I3_col', point: -1 }], { snowy: true });
-		scatter(x(620), x(2800), 200, ['rock-snow0', 'ice0', 'stump-snow0'], 50, 110, 1321);
+		scatter(x(620), x(2800), 200, ['boulder-snow0', 'ice0', 'stump-snow0'], 50, 110, 1321);
 		k.foe('frostWraith', x(2100), { range: 200 });
 
 		/* ------------------------------------------------------------ Kestrel Lodge */
@@ -121,7 +121,7 @@
 		for (const u of [14000, 14800, 15600, 16300]) bush('icicles0', x(u), 90, { y: E.surf(x(u)) - 260, layer: 'front' });
 		k.foe('iceArcher', x(14600), { range: 90, detect: 760 });
 		k.foe('glacierSentinel', x(15800), { range: 220 });
-		scatter(x(13600), x(16800), 230, ['rock-snow0', 'ice0'], 50, 130, 1351);
+		scatter(x(13600), x(16800), 230, ['boulder-snow0', 'ice0'], 50, 130, 1351);
 
 		/* ------------------------------------------------------------ J3: the wind gap */
 		district(x(17000), 'The Wind Gap');

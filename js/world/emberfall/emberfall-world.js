@@ -6,9 +6,9 @@
 	const A = global.EmberfallArt;
 
 	const TS = 40;
-	const BASE = 5800;           // the lower town's ground line; everything is laid out relative to it (raised from 4600 for the Frostmere crests: the camera cannot go above y = 0)
+	const BASE = 8800;           // the lower town's ground line; everything is laid out relative to it (raised from 4600, then 5800, for the Frostmere summits: the camera cannot go above y = 0)
 	const WORLD_W = 420000;      // every EmberFall road laid end to end (0 – 398000); see the table in emberfall-frontier.js
-	const WORLD_H = 7600;
+	const WORLD_H = 10600;
 	const BEDROCK = WORLD_H - 80;
 	const STEP = 8;
 	const NCOL = Math.ceil(WORLD_W / STEP) + 2;
@@ -46,7 +46,8 @@
 		ladders: [],
 		zones: [],          // climate zones: { x0, x1, set, c0, c1 } (see climate())
 		interacts: [],      // levers, lore stones, keys: things you press E at
-		signs: []           // the junction signposts
+		signs: [],          // the junction signposts
+		slips: []           // slip zones: { x0, x1 } where steep rock gives no footing (see collide)
 	};
 
 	/* ------------------------------------------------------------------ terrain construction */
@@ -205,6 +206,10 @@
 		const w = ent.w;
 		const h = ent.h;
 		const vx = ent.x - prevX;
+		const vyIn = ent.vy || 0;
+		// a slide's speed only survives a few frames off the rock (a launch or a jump clears it)
+		if (ent._slideT > 0) ent._slideT--;
+		else if (ent._slideV) ent._slideV = 0;
 		let cx = ent.x + w / 2;
 		let feet = ent.y + h;
 		if (inVoid(cx, feet - 6)) { ent._tg = false; return; }
@@ -242,7 +247,46 @@
 			ent.vy = 0;
 			ent.onGround = true;
 		}
+		// steep rock in a slip zone (the Frostmere mountains): no footing. You slide off downhill and cannot jump from
+		// it, so a slanted, jagged cliff face is as much of a lock as a sheer one: only magic gets you from ledge to ledge
+		// The slide is real motion along the rock: speed builds with gravity × the slope's steepness (sin θ), and you
+		// move along the surface (so steep rock drops you fast, gentler rock slowly), carrying the speed off the bottom.
+		if (ent.onGround && W.slips.length && slipAt(cx)) {
+			const sl = (surf(cx - 10) - surf(cx + 10)) / 20;      // > 0: the ground rises to the right
+			if (Math.abs(sl) > SLIP) {
+				const dir = sl > 0 ? -1 : 1;
+				const len = Math.sqrt(1 + sl * sl), sinT = Math.abs(sl) / len, cosT = 1 / len;
+				// landing on the rock from a fall keeps some of the fall's speed
+				let v = ent._slideV || Math.max(1.5, Math.min(10, vyIn * sinT * 0.6));
+				v = Math.min(15, v + 0.55 * sinT);
+				ent._slideV = v;
+				ent._slideT = 3;
+				const nx = ent.x + dir * Math.max(0.6, v * cosT);
+				ent.x = nx;
+				ent.y = surf(nx + w / 2) - h;
+				ent.vy = 0;
+				ent.onGround = false;
+				ent._slipping = 6;
+				if (ent.launchVx && Math.sign(ent.launchVx) !== dir) ent.launchVx = 0;
+				ent._slideDir = dir;
+			} else if (ent._slideV) {
+				// off the rock: the slide runs out across the snow
+				if (ent.launchVx == null || Math.abs(ent.launchVx) < 1) ent.launchVx = ent._slideDir * Math.min(5, ent._slideV * 0.35);
+				ent._slideV = 0;
+			}
+		} else if (ent._slideV && ent.onGround) {
+			ent._slideV = 0;
+		}
 		ent._tg = !!ent.onGround;
+	}
+	const SLIP = 1.25;      // steeper than this (rise per px, averaged over 20 px) and you cannot stand
+	function slipAt(x) {
+		for (const z of W.slips) if (x >= z.x0 && x < z.x1) return true;
+		return false;
+	}
+	function slope(x, r) {
+		r = r || 10;
+		return (surf(x - r) - surf(x + r)) / (2 * r);
 	}
 	function footY(x, w) {
 		return surf(x + (w || 0) / 2);
@@ -286,6 +330,21 @@
 			hi = Math.max(hi, v.y + v.h + 40);
 		}
 		return { x0, y0: Math.floor(lo - 120), y1: Math.ceil(Math.min(WORLD_H, hi + SOIL_SHOW)) };
+	}
+	let crustCv = null;
+	function crustStrip() {
+		/* the deep-snow crust's colour, top to bottom, painted once */
+		if (crustCv) return crustCv;
+		crustCv = A.canvas(2, 80);
+		const g = crustCv.getContext('2d');
+		const dg = g.createLinearGradient(0, 0, 0, 80);
+		dg.addColorStop(0, '#ffffff');
+		dg.addColorStop(0.18, '#eef4fb');
+		dg.addColorStop(0.55, 'rgba(196,212,232,0.9)');
+		dg.addColorStop(1, 'rgba(160,182,212,0)');
+		g.fillStyle = dg;
+		g.fillRect(0, 0, 2, 80);
+		return crustCv;
 	}
 	function stripImg(m) {
 		if (m === M.meadow) return A.sprite('grassMeadow');
@@ -564,17 +623,15 @@
 				let edge = 14;
 				for (let q = 1; q < 14; q++) if (W.mat[c - q] !== M.deep || W.mat[c + q] !== M.deep) { edge = q; break; }
 				const tk = Math.min(1, edge / 13);
-				const lump = (Math.sin(wx * 0.013) * 3 + Math.sin(wx * 0.041 + 1.3) * 2) * tk;
-				const dg = g.createLinearGradient(0, top - 10, 0, top + 70);
-				dg.addColorStop(0, '#ffffff');
-				dg.addColorStop(0.18, '#eef4fb');
-				dg.addColorStop(0.55, 'rgba(196,212,232,0.9)');
-				dg.addColorStop(1, 'rgba(160,182,212,0)');
-				g.fillStyle = dg;
-				g.globalAlpha = 0.35 + 0.65 * tk;
-				g.fillRect(x, top - 6 * tk - lump, STEP, (70 + 6 * tk) * (0.4 + 0.6 * tk) + lump);
-				g.fillStyle = 'rgba(255,255,255,0.9)';
-				g.fillRect(x, top - 1 - 6 * tk - lump, STEP, 3);
+				g.globalAlpha = 0.2 + 0.8 * tk;      // fade toward the edge (changing the height here leaves a staircase)
+				// drawn in 2 px slices that each follow the ground, so the crust runs smoothly up and down slopes
+				for (let q = 0; q < STEP; q += 2) {
+					const qx = wx + q, qt = sAt(x + q);
+					const lump = (Math.sin(qx * 0.013) * 3 + Math.sin(qx * 0.041 + 1.3) * 2) * tk;
+					g.drawImage(crustStrip(), x + q, qt - 6 - lump, 2, 76 + lump);
+					g.fillStyle = 'rgba(255,255,255,0.9)';
+					g.fillRect(x + q, qt - 7 - lump, 2, 3);
+				}
 				g.globalAlpha = 1;
 				if (hash(c * 11) < 0.08) {
 					g.fillStyle = 'rgba(150,175,210,0.35)';
@@ -1096,7 +1153,8 @@
 		ctx.drawImage(skyCache.cv, 0, 0);
 		// beyond the Frostmere Range: the aurora hangs over the snow
 		const aur = (BANDS[cl.a] && BANDS[cl.a].aurora ? 1 - cl.t : 0) + (cl.b && BANDS[cl.b] && BANDS[cl.b].aurora ? cl.t : 0);
-		if (aur > 0.01) drawAurora(ctx, cam, vw, vh, aur, lift);
+		const bz = global.EmberfallCold && global.EmberfallCold.blizzard ? global.EmberfallCold.blizzard() : 0;
+		if (aur > 0.01 && bz < 0.75) drawAurora(ctx, cam, vw, vh, aur * (1 - bz), lift);
 		// clouds drift with time and parallax
 		const clouds = bgImg('bg-clouds');
 		if (A.ok(clouds)) {
@@ -1390,7 +1448,7 @@
 
 	global.EmberfallWorld = {
 		meadow,
-		W, ground, rough, material, rockBody, flatten, surf, inVoid, solidAt, collide, footY, setInside,
+		W, ground, rough, material, rockBody, flatten, surf, inVoid, solidAt, collide, footY, setInside, slope, SLIP,
 		stairSurface, drawTerrain, drawSprite, drawBuilding, drawSky, drawWater, waterAt, hash, vnoise, chunks,
 		zone, zoneAt, coldAt, climate, propsNear, BANDS
 	};

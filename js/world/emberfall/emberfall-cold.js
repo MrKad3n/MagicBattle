@@ -101,8 +101,9 @@
 			for (const g of w.gales || []) {
 				if (px < g.x0 || px >= g.x1) continue;
 				const gust = Math.max(0, Math.sin(t * 0.9 + g.x0 * 0.001) * 0.6 + Math.sin(t * 2.3) * 0.4);
-				if (gust > 0.2) {
-					const shove = -g.push * gust * (player.onGround ? 1 : 1.6);
+				// only the real gusts shove (about a third of the time): brace, or get pushed back toward the edge
+				if (gust > 0.55) {
+					const shove = -g.push * (gust - 0.4) * (player.onGround ? 1 : 1.5);
 					if (!player.launchVx || player.launchVx > shove) player.launchVx = shove;
 				}
 			}
@@ -178,25 +179,30 @@
 		ctx.fillStyle = gg;
 		ctx.fillRect(0, gy - 40 * sc, vw, vh - gy + 40 * sc);
 		// driving snow, three depths, blowing south (toward −x) and down; it streams past as the camera moves
-		const target = Math.round(560 * Math.min(1, I + 0.2));
+		const target = Math.round(420 * Math.min(1, I + 0.2));
 		while (FLAKES.length < target) FLAKES.push({ x: Math.random() * vw, y: Math.random() * vh, z: 0.25 + Math.random() * 0.75, s: Math.random() });
 		if (FLAKES.length > target) FLAKES.length = target;
 		const dcx = blizCamX == null ? 0 : liveCam.x - blizCamX, dcy = blizCamY == null ? 0 : liveCam.y - blizCamY;
 		blizCamX = liveCam.x; blizCamY = liveCam.y;
 		const wind = (900 + 700 * I) * sc;
 		ctx.lineCap = 'round';
-		for (const f of FLAKES) {
-			const vx = -wind * (0.5 + f.z * 0.8), vy = (180 + 260 * f.z) * sc + Math.sin(now * 3 + f.s * 20) * 60 * sc;
-			f.x += vx * dt - dcx * f.z;
-			f.y += vy * dt - dcy * f.z;
-			if (f.x < -40) f.x += vw + 80; else if (f.x > vw + 40) f.x -= vw + 80;
-			if (f.y > vh + 20) f.y -= vh + 40; else if (f.y < -20) f.y += vh + 40;
-			const len = (10 + 26 * f.z) * sc * (0.6 + I * 0.6);
-			ctx.strokeStyle = 'rgba(255,255,255,' + ((0.25 + 0.6 * f.z) * Math.min(1, I + 0.2)).toFixed(3) + ')';
-			ctx.lineWidth = (1 + f.z * 2.4) * sc;
+		// three depth bands, each stroked as one path (one draw call per band instead of one per flake)
+		for (let band = 0; band < 3; band++) {
+			const zLo = 0.25 + band * 0.25, zHi = zLo + 0.25, zm = zLo + 0.125;
+			ctx.strokeStyle = 'rgba(255,255,255,' + ((0.25 + 0.6 * zm) * Math.min(1, I + 0.2)).toFixed(3) + ')';
+			ctx.lineWidth = (1 + zm * 2.4) * sc;
 			ctx.beginPath();
-			ctx.moveTo(f.x, f.y);
-			ctx.lineTo(f.x - vx / wind * len, f.y - vy / wind * len * 0.8);
+			for (const f of FLAKES) {
+				if (f.z < zLo || f.z >= zHi + (band === 2 ? 0.01 : 0)) continue;
+				const vx = -wind * (0.5 + f.z * 0.8), vy = (180 + 260 * f.z) * sc + Math.sin(now * 3 + f.s * 20) * 60 * sc;
+				f.x += vx * dt - dcx * f.z;
+				f.y += vy * dt - dcy * f.z;
+				if (f.x < -40) f.x += vw + 80; else if (f.x > vw + 40) f.x -= vw + 80;
+				if (f.y > vh + 20) f.y -= vh + 40; else if (f.y < -20) f.y += vh + 40;
+				const len = (10 + 26 * f.z) * sc * (0.6 + I * 0.6);
+				ctx.moveTo(f.x, f.y);
+				ctx.lineTo(f.x - vx / wind * len, f.y - vy / wind * len * 0.8);
+			}
 			ctx.stroke();
 		}
 		ctx.restore();
@@ -260,5 +266,5 @@
 		}
 	}
 
-	global.EmberfallCold = { update, draw, level: () => cold, reset() { cold = 0; } };
+	global.EmberfallCold = { update, draw, level: () => cold, blizzard: () => blizShown, reset() { cold = 0; } };
 })(typeof window !== 'undefined' ? window : globalThis);

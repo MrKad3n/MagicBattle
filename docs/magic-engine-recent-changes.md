@@ -3204,3 +3204,46 @@ Covers every basic dungeon enemy except slimes and bandits/wizards. Bosses and m
   - **Climbs:** the climb simulation confirmed the Power thresholds and the return path.
   - **Cold:** the cold and crest unit runs passed.
   - **Visuals:** screenshot pass on every road, with no console errors.
+
+## c92 — Frostmere mountains rebuilt: much taller, jagged faces, no-footing rock
+
+- **Much taller.**
+  - The Frostmere Wall's saddle is now about 5000 px above I3, and the Rimefang notch about 4400 px above J3.
+  - `BASE` went from 5800 to 8800 and `WORLD_H` from 7600 to 10600, for the headroom.
+- **Real mountain faces.**
+  - **The faces:** each one is a slanted, broken run of rock built by `EmberfallMountains.face()`, with every piece at least 1.8 steep and the odd near-vertical tooth. Face keys are straight segments, because eased keys leave footholds.
+  - **The dressing:** `crags()` adds rock spurs with snowy tops and icicles along every face and step.
+- **Slip zones** (`k.slip`, the `collide` rule in `emberfall-world.js`): steep rock, steeper than 1.25 averaged over 20 px, gives no footing. You slide off downhill and can't jump from it, so a jagged face is still a lock.
+- **The massif** (`EmberfallMountains.massif()`): the mountain mass drawn right behind the path with no parallax. Its summits rise either side of each saddle, so you cross in a V between them.
+- **Crossings rebuilt from a generated profile** (`W.plans.frostwall` / `W.plans.rimefang`):
+  - **Frostmere Wall:** six faces (580–620 px) with snowfields between them, one of them a hanging bowl.
+  - **Rimefang Col:** five faces (710–730 px), one snowfield being the gullet with V.'s camp.
+  - **The descents:** snow slopes and broken rock steps of 260–280 px, with the slopes computed so the road lands exactly on the valley floor.
+- **Gale:** it now only shoves during real gusts (about a third of the time) and less hard. Before, standing still blew the player off the mountain.
+- **Deep snow:** the crust is drawn in 2 px slices that follow the ground, so there are no 8 px stair-steps on slopes, and it fades rather than shrinks at its edges.
+- **Tests (climb simulation, retrying jumps):**
+  - **Plain jumps:** fail on every face.
+  - **Frostmere Wall:** needs Power 5–7, or two Power 5 launches.
+  - **Rimefang Col:** needs Power 8–9, or two Power 5 launches.
+  - **Snowfields:** all walkable.
+  - **Way back:** every descent step can be jumped back up.
+  - **Console:** no errors.
+
+## c93 — Mountain layering, lag and sliding
+
+- **Layering:** ranges and the massif moved to a new far layer (`W.farStructs`, drawn right after the sky in `emberfall-city.js`), ordered far range → near range → massif. They no longer draw over back-layer trees and props, or over each other.
+- **Lag** (script time per frame on the descent, 9.5 → 0.6 ms; saddle 4.7 → 1.4 ms):
+  - **Cached art:**
+    - ranges are cached in 60%-resolution layer tiles;
+    - the massif in 50%-resolution world tiles;
+    - crag spurs painted once.
+  - **Blizzard:** stroked in three batched depth bands, with 420 streaks instead of 560.
+  - **Background effects:**
+    - the ordinary snowfall thins by up to 80% under the blizzard;
+    - the aurora is skipped behind a whiteout.
+  - **Terrain painting:** the deep-snow crust uses one pre-painted gradient strip instead of a gradient per 2 px slice.
+- **Sliding:** falling down steep rock is now real motion along the slope. Speed builds with gravity × steepness, from 1 to 15 px per frame (about a second down a 600 px face). You carry a little speed onto the snow at the bottom, and a fall onto rock keeps part of its speed.
+- **Props:** `rock-snow0` also reads as a green hedge, so it's swapped for snowy boulders on all high ground.
+- **Massif tiles:** their shading is anchored to one height range, so there are no tile seams.
+- **Tests:** locks unchanged (plain jumps fail; Wall Power 5–7, Rimefang 8–9, two Power 5 launches clear both); every descent step can be jumped back up; no console errors.
+

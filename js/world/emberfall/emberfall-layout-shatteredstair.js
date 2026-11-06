@@ -53,7 +53,7 @@
 			'Two pillars, one still crowned with a stone lion worn smooth. The lintel reads, under the ice: "BY THIS STAIR THE KING WENT UP TO THE MOUNTAIN, AND CAME DOWN."',
 			'Below, smaller: "THE SEVENTH KING WENT UP." Nothing about coming down.'
 		]);
-		scatter(x(-700), x(2300), 220, ['rock-snow0', 'ice0', 'boulder-snow0'], 50, 110, 1212);
+		scatter(x(-700), x(2300), 220, ['boulder-snow0', 'ice0', 'boulder-snow0'], 50, 110, 1212);
 
 		/* ------------------------------------------------------------ the first flight and the landing of the statues */
 		k.stairs(x(2400), x(3000));
@@ -97,7 +97,7 @@
 		k.loot('tower-top', x(13510), 'On the tower’s broken top, under a fallen merlon: a watchman’s horn and a ring of keys to doors that no longer exist.', 'ember_ruby', { y: ty, where: 'the fallen merlon' });
 		k.foe('iceArcher', x(13520), { y: ty, range: 30, detect: 760 });
 		k.foe('glacierSentinel', x(14200), { range: 200 });
-		scatter(x(12800), x(14800), 260, ['rock-snow0', 'ice0'], 50, 130, 1242);
+		scatter(x(12800), x(14800), 260, ['boulder-snow0', 'ice0'], 50, 130, 1242);
 
 		/* ------------------------------------------------------------ the last flight, the ice shelf */
 		k.stairs(x(15000), x(16000));

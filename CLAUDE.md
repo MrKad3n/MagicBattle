@@ -14,7 +14,7 @@ A browser game in plain HTML/JS (no build step). The entry point is `index.html`
 - **Map:** every new area must match the geography in `docs/map-areas.md` §2.
   - Roads on the same grid line join end to end with no signpost. Signposts are only for turns.
   - Junction heights must match on both sides.
-- **Mountains are progression locks:** a plain jump must never clear a cliff band. Test with the climb simulation in `docs/map-areas.md` §7.
+- **Mountains are progression locks:** a plain jump must never clear a cliff face. Mountain faces are jagged and slanted, and they only work as locks inside a slip zone (`k.slip`) with straight-segment keys. Test with the climb simulation in `docs/map-areas.md` §7.
 - **Script caching:** bump the `?v=` on a script's tag in `pages/dungeon.html` (or `index.html`) whenever you change that script; the browser caches hard.
 - **Original content only:** no recreations of existing games.
 - **Commits:** only commit when the owner asks. Commits are named by version, like `BETA 0.254` (the next number after the latest `BETA` commit, unless the owner names it).

@@ -68,7 +68,7 @@
 
 		/* ------------------------------------------------------------ the long rim */
 		district(x(11000), 'The Long Rim');
-		scatter(x(11000), x(15400), 320, ['ice0', 'rock-snow0'], 50, 120, 1921);
+		scatter(x(11000), x(15400), 320, ['ice0', 'boulder-snow0'], 50, 120, 1921);
 		k.foe('frostWraith', x(12000), { range: 300, hp: 380 });
 		k.foe('snowBeast', x(13600), { range: 320, hp: 1200 });
 		k.foe('frostWraith', x(14800), { range: 300, hp: 380 });

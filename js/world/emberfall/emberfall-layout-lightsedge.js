@@ -40,7 +40,7 @@
 		k.motes(x(2800), x(6400), '#b8ffd8');
 		k.foe('frostWraith', x(3600), { range: 300, hp: 340 });
 		k.foe('frostMantis', x(5400), { range: 260, hp: 500 });
-		scatter(x(620), x(2600), 300, ['rock-snow0'], 50, 110, 1711);
+		scatter(x(620), x(2600), 300, ['boulder-snow0'], 50, 110, 1711);
 
 		/* ------------------------------------------------------------ the Lightwatchers' observatory */
 		district(x(7000), 'The Lightwatchers’ Observatory');
