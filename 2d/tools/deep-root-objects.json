@@ -1,0 +1,14 @@
+{
+ "global": "DEEP_ROOT_OBJECTS",
+ "pad": 8,
+ "width": 1536,
+ "tiers": { "all": ["tools/sprite-raw/deepRootHorror-objects.jpg"] },
+ "parts": {
+  "pod":     { "sheet": 0, "box": [76, 88, 588, 608] },
+  "bloom":   { "sheet": 0, "box": [740, 40, 852, 692] },
+  "stal":    { "sheet": 0, "box": [1704, 32, 588, 988], "clear": [[2060, 740, 260, 300]] },
+  "dart":    { "sheet": 0, "box": [68, 1060, 824, 176] },
+  "bramble": { "sheet": 0, "box": [944, 756, 488, 760] },
+  "growth":  { "sheet": 0, "box": [2080, 756, 592, 748] }
+ }
+}

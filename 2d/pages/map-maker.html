@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magic Battle — Map Maker</title>
+<style>
+:root{
+	--gold:#d9b95f; --gold-lit:#f3dc92; --gold-dark:#a8872f; --plate:#120d22; --plate-2:#07050e; --ink:#f1ecff; --ink-dim:#a79fc6; --violet:#6c5ce7; --violet-lit:#a99cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05030b;color:var(--ink);font:13px 'Alegreya Sans','Segoe UI',Arial,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:230px 1fr 300px;grid-template-rows:48px 1fr 28px;height:100%}
+#top{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(#1a1230,#0b0716);border-bottom:2px solid var(--gold)}
+#top h1{margin:0;font:900 15px 'Cinzel',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-lit);text-shadow:0 2px 0 #2a1d05}
+#top .sp{flex:1}
+.btn{background:linear-gradient(rgba(255,255,255,.08),rgba(0,0,0,.3)),var(--plate);color:var(--ink);border:1px solid var(--gold);border-top-color:var(--gold-lit);border-bottom-color:var(--gold-dark);padding:6px 12px;font:700 12px 'Cinzel',Georgia,serif;letter-spacing:.08em;cursor:pointer;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.btn:hover{filter:brightness(1.35)}
+.btn.on{background:linear-gradient(rgba(169,156,255,.35),rgba(108,92,231,.25)),var(--plate);border-color:var(--violet-lit)}
+.btn.small{padding:4px 9px;font-size:11px}
+.btn.warn{border-color:#ff7b72;color:#ffb3ad}
+#left,#right{background:linear-gradient(180deg,rgba(19,14,36,.96),rgba(7,5,14,.98));overflow-y:auto;padding:10px}
+#left{border-right:1px solid rgba(217,185,95,.4)}
+#right{border-left:1px solid rgba(217,185,95,.4);display:flex;flex-direction:column;gap:8px}
+h3{margin:12px 0 6px;font:900 11px 'Cinzel',Georgia,serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-lit);border-bottom:1px solid rgba(217,185,95,.35);padding-bottom:4px}
+h3:first-child{margin-top:0}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tools .btn{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.tools .btn kbd{font:600 10px monospace;color:var(--ink-dim)}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--ink-dim)}
+.row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.row input[type=range]{flex:1}
+select,input[type=text],textarea{background:#0a0714;color:var(--ink);border:1px solid rgba(217,185,95,.5);font:12px 'Alegreya Sans','Segoe UI',Arial,sans-serif;padding:4px 6px}
+.swatches{display:flex;flex-wrap:wrap;gap:5px}
+.sw{width:24px;height:24px;border:2px solid #000;outline:1px solid rgba(217,185,95,.4);cursor:pointer}
+.sw.sel{outline:2px solid var(--gold-lit)}
+#stage{position:relative;background:#02010a;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#status{grid-column:1/4;display:flex;align-items:center;gap:18px;padding:0 12px;background:#0b0716;border-top:1px solid rgba(217,185,95,.4);color:var(--ink-dim);font:12px monospace}
+#status b{color:var(--gold-lit)}
+textarea{width:100%;resize:none;font:11px/1.35 Consolas,'Courier New',monospace;white-space:pre}
+#code{flex:1;min-height:140px}
+#imp{height:90px}
+.hint{color:var(--ink-dim);font-size:11.5px;line-height:1.4}
+.list{max-height:170px;overflow-y:auto;border:1px solid rgba(217,185,95,.25)}
+.list div{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}
+.list div:hover{background:rgba(255,255,255,.06)}
+.list .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.list .nm{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.list button{background:none;border:none;color:#ff7b72;cursor:pointer;font-size:13px}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#1a1230;border:1px solid var(--gold);padding:8px 16px;color:var(--gold-lit);opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+	<div id="top">
+		<a class="btn" href="../index.html" style="text-decoration:none">Back</a>
+		<h1>Map Maker</h1>
+		<span class="sp"></span>
+		<button class="btn small" id="undoBtn" title="Ctrl+Z">Undo</button>
+		<button class="btn small" id="redoBtn" title="Ctrl+Y">Redo</button>
+		<button class="btn small" id="fitBtn" title="Fit the map to the window">Fit</button>
+		<button class="btn small" id="pngBtn" title="Save the map with your drawing as a picture">Save PNG</button>
+		<button class="btn small warn" id="clearBtn">Clear all</button>
+	</div>
+
+	<div id="left">
+		<h3>Tools</h3>
+		<div class="tools" id="tools"></div>
+
+		<h3>Style</h3>
+		<div class="swatches" id="swatches"></div>
+		<div class="row"><label>Custom <input type="color" id="colorPick" value="#ff5a4a"></label></div>
+		<div class="row">Width <input type="range" id="width" min="1" max="14" value="3"><span id="widthV">3</span></div>
+		<div class="row"><label><input type="checkbox" id="dashed"> Dashed</label><label><input type="checkbox" id="fill"> Fill shapes</label></div>
+
+		<h3>Grid</h3>
+		<div class="row">Snap
+			<select id="snap"><option value="0">Off (free)</option><option value="1">Grid points</option><option value="0.5">Half steps</option></select>
+		</div>
+		<div class="row"><label><input type="checkbox" id="showGrid" checked> Show grid</label></div>
+		<div class="row"><label><input type="checkbox" id="showLabels" checked> Show A–S / 1–13</label></div>
+		<div class="row">Map dimming <input type="range" id="dim" min="0" max="70" value="0"></div>
+		<p class="hint">Hold <b>Shift</b> to flip snapping while you draw. Mouse wheel zooms, hold <b>Space</b> or the middle button to pan.</p>
+	</div>
+
+	<div id="stage"><canvas id="cv"></canvas></div>
+
+	<div id="right">
+		<h3>Code (copy this and paste it to Claude)</h3>
+		<textarea id="code" readonly spellcheck="false"></textarea>
+		<div style="display:flex;gap:6px"><button class="btn" id="copyBtn">Copy code</button><button class="btn small" id="selBtn">Select all</button></div>
+		<h3>Load a code</h3>
+		<textarea id="imp" spellcheck="false" placeholder="Paste a Map Maker code here to continue editing it"></textarea>
+		<div style="display:flex;gap:6px"><button class="btn small" id="loadBtn">Replace drawing</button><button class="btn small" id="addBtn">Add to drawing</button></div>
+		<h3>Drawn items</h3>
+		<div class="list" id="list"></div>
+	</div>
+
+	<div id="status"><span>Grid <b id="sGrid">-</b></span><span>Col <b id="sCol">-</b> Row <b id="sRow">-</b></span><span>Items <b id="sCount">0</b></span><span id="sTool"></span></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* MAP MAKER — draw your own guidelines over the empty EmberFall map and export them as code.
+   The map is images/worldmaps/NewMap.jpg (no grid, no lines). The game's Grid Map uses 19 columns (A-S) by 13 rows (1-13); a point
+   is where grid lines cross: A1 is the top-left corner, S13 the bottom-right. Every coordinate in the code is in grid units:
+   x = column (0 = A ... 18 = S), y = row (0 = row 1 ... 12 = row 13); fractions are between points. */
+(function(){
+'use strict';
+const COLS = 19, ROWS = 13, GX = COLS - 1, GY = ROWS - 1;
+const IMG_W = 1376, IMG_H = 768;
+const COLORS = ['#ff5a4a', '#ffb347', '#ffe066', '#7dffb5', '#4fd1ff', '#6c8bff', '#c77dff', '#ff7ad9', '#ffffff', '#222222'];
+const TOOLS = [
+	['pan', 'Pan', 'H'], ['line', 'Line', 'L'], ['poly', 'Polyline', 'P'], ['free', 'Freehand', 'F'],
+	['rect', 'Rectangle', 'R'], ['ellipse', 'Ellipse', 'O'], ['arrow', 'Arrow', 'A'], ['text', 'Label', 'T'],
+	['dot', 'Marker', 'M'], ['erase', 'Eraser', 'E']
+];
+const KEY = 'magicBattle_mapMaker';
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const img = new Image(); img.src = '../images/worldmaps/NewMap.jpg';
+img.onload = () => { fit(); draw(); };
+
+let items = [], undo = [], redo = [];
+let tool = 'line', color = COLORS[0];
+let view = { x: 0, y: 0, s: 1 };
+let cur = null;            // the item being drawn
+let spaceDown = false, panning = null, hover = null;
+const S = { snap: 0, grid: true, labels: true, dim: 0, width: 3, dashed: false, fill: false };
+
+/* ---------- coordinates ---------- */
+const colName = (c) => String.fromCharCode(65 + c);
+const label = (gx, gy) => colName(Math.round(gx)) + (Math.round(gy) + 1);
+const toGrid = (px, py) => [px / IMG_W * GX, py / IMG_H * GY];
+const toPix = (gx, gy) => [gx / GX * IMG_W, gy / GY * IMG_H];
+const toScreen = (gx, gy) => { const [px, py] = toPix(gx, gy); return [px * view.s + view.x, py * view.s + view.y]; };
+function fromScreen(sx, sy, snapOn){
+	const px = (sx - view.x) / view.s, py = (sy - view.y) / view.s;
+	let [gx, gy] = toGrid(px, py);
+	const step = snapOn ? S.snap : 0;
+	if(step > 0){ gx = Math.round(gx / step) * step; gy = Math.round(gy / step) * step; }
+	return [Math.max(-0.5, Math.min(GX + 0.5, gx)), Math.max(-0.5, Math.min(GY + 0.5, gy))];
+}
+const r2 = (v) => Math.round(v * 100) / 100;
+
+/* ---------- view ---------- */
+function resize(){
+	const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+	cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+	draw();
+}
+function fit(){
+	const r = cv.getBoundingClientRect(); if(!r.width) return;
+	view.s = Math.min(r.width / IMG_W, r.height / IMG_H) * 0.96;
+	view.x = (r.width - IMG_W * view.s) / 2; view.y = (r.height - IMG_H * view.s) / 2;
+}
+
+/* ---------- drawing ---------- */
+function strokeItem(c, it, sel){
+	c.save();
+	c.lineCap = 'round'; c.lineJoin = 'round';
+	c.strokeStyle = it.c; c.fillStyle = it.c; c.lineWidth = it.w * Math.max(0.6, Math.min(2, view.s * 1.2));
+	if(it.d) c.setLineDash([c.lineWidth * 2.4, c.lineWidth * 1.8]);
+	const P = it.p.map(q => toScreen(q[0], q[1]));
+	if(it.t === 'line' || it.t === 'arrow'){
+		c.beginPath(); c.moveTo(P[0][0], P[0][1]); c.lineTo(P[1][0], P[1][1]); c.stroke();
+		if(it.t === 'arrow'){
+			const a = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]), h = c.lineWidth * 3.4 + 6;
+			c.setLineDash([]); c.beginPath(); c.moveTo(P[1][0], P[1][1]);
+			c.lineTo(P[1][0] - h * Math.cos(a - 0.45), P[1][1] - h * Math.sin(a - 0.45));
+			c.lineTo(P[1][0] - h * Math.cos(a + 0.45), P[1][1] - h * Math.sin(a + 0.45)); c.closePath(); c.fill();
+		}
+	} else if(it.t === 'poly' || it.t === 'free'){
+		c.beginPath(); c.moveTo(P[0][0], P[0][1]);
+		if(it.t === 'free' && P.length > 2){
+			for(let i = 1; i < P.length - 1; i++){ const mx = (P[i][0] + P[i + 1][0]) / 2, my = (P[i][1] + P[i + 1][1]) / 2; c.quadraticCurveTo(P[i][0], P[i][1], mx, my); }
+			c.lineTo(P[P.length - 1][0], P[P.length - 1][1]);
+		} else for(let i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]);
+		c.stroke();
+		if(it.t === 'poly') for(const q of P){ c.setLineDash([]); c.beginPath(); c.arc(q[0], q[1], c.lineWidth * 0.8 + 1, 0, 7); c.fill(); }
+	} else if(it.t === 'rect'){
+		const x = Math.min(P[0][0], P[1][0]), y = Math.min(P[0][1], P[1][1]), w = Math.abs(P[1][0] - P[0][0]), h = Math.abs(P[1][1] - P[0][1]);
+		if(it.f){ c.globalAlpha = 0.25; c.fillRect(x, y, w, h); c.globalAlpha = 1; }
+		c.strokeRect(x, y, w, h);
+	} else if(it.t === 'ellipse'){
+		const cx = (P[0][0] + P[1][0]) / 2, cy = (P[0][1] + P[1][1]) / 2, rx = Math.abs(P[1][0] - P[0][0]) / 2, ry = Math.abs(P[1][1] - P[0][1]) / 2;
+		c.beginPath(); c.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, 7);
+		if(it.f){ c.globalAlpha = 0.25; c.fill(); c.globalAlpha = 1; }
+		c.stroke();
+	} else if(it.t === 'dot'){
+		c.beginPath(); c.arc(P[0][0], P[0][1], 3 + it.w * 1.4, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = '#000'; c.stroke();
+		if(it.s){ drawText(c, it.s, P[0][0] + 8 + it.w, P[0][1] - 6 - it.w, 12 + it.w, it.c); }
+	} else if(it.t === 'text'){
+		drawText(c, it.s, P[0][0], P[0][1], 12 + it.w * 2.2, it.c);
+	}
+	if(sel){ c.setLineDash([]); c.strokeStyle = '#fff'; c.lineWidth = 1; for(const q of P){ c.strokeRect(q[0] - 4, q[1] - 4, 8, 8); } }
+	c.restore();
+}
+function drawText(c, s, x, y, size, col){
+	c.save(); c.font = '700 ' + size + 'px Georgia,serif'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineJoin = 'round';
+	c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); c.restore();
+}
+function draw(){
+	const d = window.devicePixelRatio || 1, W = cv.width / d, H = cv.height / d;
+	ctx.setTransform(d, 0, 0, d, 0, 0);
+	ctx.clearRect(0, 0, W, H);
+	ctx.fillStyle = '#02010a'; ctx.fillRect(0, 0, W, H);
+	ctx.imageSmoothingQuality = 'high';
+	if(img.complete && img.naturalWidth) ctx.drawImage(img, view.x, view.y, IMG_W * view.s, IMG_H * view.s);
+	if(S.dim > 0){ ctx.fillStyle = 'rgba(0,0,0,' + (S.dim / 100) + ')'; ctx.fillRect(view.x, view.y, IMG_W * view.s, IMG_H * view.s); }
+	if(S.grid){
+		ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; ctx.beginPath();
+		for(let c = 0; c < COLS; c++){ const [x0, y0] = toScreen(c, 0), [, y1] = toScreen(c, GY); ctx.moveTo(Math.round(x0) + .5, y0); ctx.lineTo(Math.round(x0) + .5, y1); }
+		for(let r = 0; r < ROWS; r++){ const [x0, y0] = toScreen(0, r), [x1] = toScreen(GX, r); ctx.moveTo(x0, Math.round(y0) + .5); ctx.lineTo(x1, Math.round(y0) + .5); }
+		ctx.stroke();
+	}
+	if(S.labels){
+		ctx.font = '700 11px monospace'; ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+		for(let c = 0; c < COLS; c++){ const [x, y] = toScreen(c, 0); ctx.fillText(colName(c), x, y - 4); }
+		ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+		for(let r = 0; r < ROWS; r++){ const [x, y] = toScreen(0, r); ctx.fillText(String(r + 1), x - 5, y); }
+	}
+	for(const it of items) strokeItem(ctx, it, false);
+	if(cur) strokeItem(ctx, cur, false);
+	if(hover && tool !== 'pan' && tool !== 'erase'){ const [x, y] = toScreen(hover[0], hover[1]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.stroke(); ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); }
+}
+
+/* ---------- items, history, code ---------- */
+const snapshot = () => JSON.stringify(items);
+function commit(){ undo.push(snapshot()); if(undo.length > 200) undo.shift(); redo = []; changed(); }
+function changed(){ renderList(); renderCode(); save(); draw(); $('sCount').textContent = items.length; }
+function doUndo(){ if(!undo.length) return; redo.push(snapshot()); items = JSON.parse(undo.pop()); changed(); }
+function doRedo(){ if(!redo.length) return; undo.push(snapshot()); items = JSON.parse(redo.pop()); changed(); }
+function save(){ try { localStorage.setItem(KEY, snapshot()); } catch(e){} }
+
+function ptName(q){ const nx = Math.round(q[0]), ny = Math.round(q[1]); return (Math.abs(q[0] - nx) < 0.06 && Math.abs(q[1] - ny) < 0.06) ? colName(nx) + (ny + 1) : null; }
+const ITEM_NAME = { line: 'Line', poly: 'Polyline', free: 'Freehand', rect: 'Rectangle', ellipse: 'Ellipse', arrow: 'Arrow', text: 'Label', dot: 'Marker' };
+function itemSummary(it){
+	const ends = it.p.length > 1 ? [ptName(it.p[0]) || '~', ptName(it.p[it.p.length - 1]) || '~'] : [ptName(it.p[0]) || '~'];
+	return ITEM_NAME[it.t] + (it.s ? ' "' + it.s + '"' : '') + ' ' + ends.join(' - ');
+}
+function renderList(){
+	const l = $('list'); l.innerHTML = '';
+	items.forEach((it, i) => {
+		const d = document.createElement('div');
+		d.innerHTML = '<span class="dot" style="background:' + it.c + '"></span><span class="nm"></span><button title="Delete">x</button>';
+		d.querySelector('.nm').textContent = (i + 1) + '. ' + itemSummary(it);
+		d.querySelector('button').onclick = () => { items.splice(i, 1); commit(); };
+		l.appendChild(d);
+	});
+}
+/* The code: a header that explains the units, then one compact JSON object per line. `n` names a point that sits on a grid point (J6),
+   `~` means it is between points. Coordinates are [column, row] in grid units (A = 0 ... S = 18, row 1 = 0 ... row 13 = 12). */
+function makeCode(){
+	const head = 'MAPMAKER v1 | grid A1-S13 | points are [col,row] in grid units: col 0=A..18=S, row 0=1..12=13 | t=line,arrow,poly,free,rect,ellipse,text,dot | c=colour w=width d=dashed f=filled s=text n=grid point names';
+	const lines = items.map(it => {
+		const o = { t: it.t, c: it.c, w: it.w };
+		if(it.d) o.d = 1; if(it.f) o.f = 1; if(it.s) o.s = it.s;
+		o.p = it.p.map(q => [r2(q[0]), r2(q[1])]);
+		if(it.p.length <= 12){ const n = it.p.map(ptName); if(n.some(Boolean)) o.n = n.map(x => x || '~'); }
+		return JSON.stringify(o);
+	});
+	return [head, 'BEGIN'].concat(lines, ['END']).join('\n');
+}
+function renderCode(){ $('code').value = makeCode(); }
+function parseCode(text){
+	const out = [];
+	for(let line of String(text).split('\n')){
+		line = line.trim();
+		if(!line || line[0] !== '{') continue;
+		let o; try { o = JSON.parse(line); } catch(e){ continue; }
+		if(!o || !ITEM_NAME[o.t] || !Array.isArray(o.p) || !o.p.length) continue;
+		out.push({ t: o.t, c: typeof o.c === 'string' ? o.c : '#ff5a4a', w: +o.w || 3, d: o.d ? 1 : 0, f: o.f ? 1 : 0, s: o.s || '', p: o.p.map(q => [+q[0] || 0, +q[1] || 0]) });
+	}
+	return out;
+}
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); }
+
+/* ---------- hit testing (eraser) ---------- */
+function distSeg(px, py, a, b){
+	const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+	const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L));
+	return Math.hypot(px - (a[0] + dx * t), py - (a[1] + dy * t));
+}
+function hitItem(it, sx, sy){
+	const P = it.p.map(q => toScreen(q[0], q[1])), tol = 8 + it.w;
+	if(it.t === 'dot' || it.t === 'text') return Math.hypot(sx - P[0][0], sy - P[0][1]) < 14 + (it.s ? it.s.length * 4 : 0);
+	if(it.t === 'rect'){
+		const x0 = Math.min(P[0][0], P[1][0]), x1 = Math.max(P[0][0], P[1][0]), y0 = Math.min(P[0][1], P[1][1]), y1 = Math.max(P[0][1], P[1][1]);
+		if(it.f && sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) return true;
+		return distSeg(sx, sy, [x0, y0], [x1, y0]) < tol || distSeg(sx, sy, [x1, y0], [x1, y1]) < tol || distSeg(sx, sy, [x1, y1], [x0, y1]) < tol || distSeg(sx, sy, [x0, y1], [x0, y0]) < tol;
+	}
+	if(it.t === 'ellipse'){
+		const cx = (P[0][0] + P[1][0]) / 2, cy = (P[0][1] + P[1][1]) / 2, rx = Math.abs(P[1][0] - P[0][0]) / 2 || 1, ry = Math.abs(P[1][1] - P[0][1]) / 2 || 1;
+		const k = Math.hypot((sx - cx) / rx, (sy - cy) / ry);
+		return it.f ? k <= 1 + tol / Math.min(rx, ry) : Math.abs(k - 1) * Math.min(rx, ry) < tol;
+	}
+	for(let i = 0; i < P.length - 1; i++) if(distSeg(sx, sy, P[i], P[i + 1]) < tol) return true;
+	return false;
+}
+
+/* ---------- input ---------- */
+const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const snapNow = (e) => (S.snap > 0) !== !!e.shiftKey;      // Shift flips snapping
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+cv.addEventListener('pointerdown', (e) => {
+	cv.setPointerCapture(e.pointerId);
+	const [sx, sy] = pos(e);
+	if(e.button === 1 || e.button === 2 || tool === 'pan' || spaceDown){ panning = { sx, sy, vx: view.x, vy: view.y }; cv.style.cursor = 'grabbing'; return; }
+	if(e.button !== 0) return;
+	const p = fromScreen(sx, sy, snapNow(e));
+	const base = { c: color, w: S.width, d: S.dashed ? 1 : 0, f: S.fill ? 1 : 0, s: '' };
+	if(tool === 'erase'){
+		for(let i = items.length - 1; i >= 0; i--) if(hitItem(items[i], sx, sy)){ items.splice(i, 1); commit(); break; }
+		return;
+	}
+	if(tool === 'text' || tool === 'dot'){
+		let s = '';
+		if(tool === 'text'){ s = prompt('Label text:', ''); if(!s) return; }
+		else { s = prompt('Marker name (optional):', '') || ''; }
+		items.push(Object.assign(base, { t: tool, s, p: [p] })); commit(); return;
+	}
+	if(tool === 'poly'){
+		if(!cur){ cur = Object.assign(base, { t: 'poly', p: [p, p.slice()] }); }
+		else { cur.p[cur.p.length - 1] = p; cur.p.push(p.slice()); }
+		draw(); return;
+	}
+	if(tool === 'free'){ cur = Object.assign(base, { t: 'free', p: [fromScreen(sx, sy, false)] }); draw(); return; }
+	cur = Object.assign(base, { t: tool, p: [p, p.slice()] });      // line, arrow, rect, ellipse: drag from one point to another
+	draw();
+});
+cv.addEventListener('pointermove', (e) => {
+	const [sx, sy] = pos(e);
+	if(panning){ view.x = panning.vx + (sx - panning.sx); view.y = panning.vy + (sy - panning.sy); view.moved = true; draw(); return; }
+	const p = fromScreen(sx, sy, snapNow(e)); hover = p;
+	$('sGrid').textContent = label(...fromScreen(sx, sy, false)); $('sCol').textContent = r2(p[0]); $('sRow').textContent = r2(p[1]);
+	if(cur){
+		if(cur.t === 'free'){ const q = fromScreen(sx, sy, false), l = cur.p[cur.p.length - 1]; if(Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.03) cur.p.push(q); }
+		else if(cur.t === 'poly') cur.p[cur.p.length - 1] = p;
+		else cur.p[1] = p;
+	}
+	draw();
+});
+cv.addEventListener('pointerup', (e) => {
+	if(panning){ panning = null; cv.style.cursor = tool === 'pan' ? 'grab' : 'crosshair'; return; }
+	if(!cur || cur.t === 'poly') return;
+	const done = cur; cur = null;
+	const len = done.p.length > 1 ? Math.hypot(done.p[done.p.length - 1][0] - done.p[0][0], done.p[done.p.length - 1][1] - done.p[0][1]) : 0;
+	if(done.t === 'free' ? done.p.length > 2 : len > 0.02){ items.push(done); commit(); } else draw();
+});
+cv.addEventListener('dblclick', () => finishPoly());
+function finishPoly(){
+	if(!cur || cur.t !== 'poly') return;
+	cur.p.pop();      // the point that follows the cursor
+	cur.p = cur.p.filter((q, i, a) => i === 0 || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]);
+	const done = cur; cur = null;
+	if(done.p.length > 1){ items.push(done); commit(); } else draw();
+}
+cv.addEventListener('wheel', (e) => {
+	e.preventDefault();
+	const [sx, sy] = pos(e), k = Math.exp(-e.deltaY * 0.0015), ns = Math.max(0.2, Math.min(8, view.s * k));
+	view.moved = true; view.x = sx - (sx - view.x) * ns / view.s; view.y = sy - (sy - view.y) * ns / view.s; view.s = ns; draw();
+}, { passive: false });
+addEventListener('keydown', (e) => {
+	if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+	if(e.code === 'Space'){ spaceDown = true; cv.style.cursor = 'grab'; e.preventDefault(); return; }
+	const k = e.key.toLowerCase();
+	if((e.ctrlKey || e.metaKey) && k === 'z'){ e.shiftKey ? doRedo() : doUndo(); e.preventDefault(); return; }
+	if((e.ctrlKey || e.metaKey) && k === 'y'){ doRedo(); e.preventDefault(); return; }
+	if(e.key === 'Enter'){ finishPoly(); return; }
+	if(e.key === 'Escape'){ cur = null; draw(); return; }
+	if(k === 'g'){ $('showGrid').checked = !$('showGrid').checked; S.grid = $('showGrid').checked; draw(); return; }
+	for(const t of TOOLS) if(t[2].toLowerCase() === k && !e.ctrlKey && !e.metaKey){ setTool(t[0]); return; }
+});
+addEventListener('keyup', (e) => { if(e.code === 'Space'){ spaceDown = false; cv.style.cursor = tool === 'pan' ? 'grab' : 'crosshair'; } });
+addEventListener("resize", () => { resize(); if(!view.moved){ fit(); draw(); } });
+
+/* ---------- UI ---------- */
+function setTool(t){
+	if(cur && cur.t === 'poly') finishPoly();
+	tool = t; cur = null;
+	document.querySelectorAll('#tools .btn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+	cv.style.cursor = t === 'pan' ? 'grab' : (t === 'erase' ? 'not-allowed' : 'crosshair');
+	$('sTool').textContent = ({ poly: 'Click points; double-click or Enter to finish', line: 'Drag from one point to another', arrow: 'Drag from the tail to the head', free: 'Hold and draw', rect: 'Drag a corner to the opposite corner', ellipse: 'Drag across its bounding box', text: 'Click to place a label', dot: 'Click to place a marker', erase: 'Click an item to delete it', pan: 'Drag to move the map' })[t] || '';
+	draw();
+}
+const tb = $('tools');
+for(const [id, name, key] of TOOLS){ const b = document.createElement('button'); b.className = 'btn'; b.dataset.t = id; b.innerHTML = name + '<kbd>' + key + '</kbd>'; b.onclick = () => setTool(id); tb.appendChild(b); }
+const sw = $('swatches');
+COLORS.forEach(c => { const d = document.createElement('div'); d.className = 'sw' + (c === color ? ' sel' : ''); d.style.background = c; d.onclick = () => setColor(c); sw.appendChild(d); });
+function setColor(c){ color = c; $('colorPick').value = c; sw.querySelectorAll('.sw').forEach(d => d.classList.toggle('sel', d.style.background === hexToRgb(c))); }
+function hexToRgb(h){ const n = parseInt(h.slice(1), 16); return 'rgb(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ')'; }
+$('colorPick').oninput = (e) => setColor(e.target.value);
+$('width').oninput = (e) => { S.width = +e.target.value; $('widthV').textContent = S.width; };
+$('dashed').onchange = (e) => S.dashed = e.target.checked;
+$('fill').onchange = (e) => S.fill = e.target.checked;
+$('snap').value = '0';
+$('snap').onchange = (e) => S.snap = +e.target.value;
+$('showGrid').onchange = (e) => { S.grid = e.target.checked; draw(); };
+$('showLabels').onchange = (e) => { S.labels = e.target.checked; draw(); };
+$('dim').oninput = (e) => { S.dim = +e.target.value; draw(); };
+$('undoBtn').onclick = doUndo; $('redoBtn').onclick = doRedo; $("fitBtn").onclick = () => { view.moved = false; fit(); draw(); };
+$('clearBtn').onclick = () => { if(items.length && confirm('Delete everything you have drawn?')){ items = []; commit(); } };
+$('copyBtn').onclick = async () => {
+	const t = $('code').value;
+	try { await navigator.clipboard.writeText(t); toast('Code copied'); } catch(e){ $('code').select(); document.execCommand('copy'); toast('Code copied'); }
+};
+$('selBtn').onclick = () => { $('code').focus(); $('code').select(); };
+$('loadBtn').onclick = () => { const n = parseCode($('imp').value); if(!n.length){ toast('No items found in that code'); return; } items = n; commit(); toast(n.length + ' items loaded'); };
+$('addBtn').onclick = () => { const n = parseCode($('imp').value); if(!n.length){ toast('No items found in that code'); return; } items = items.concat(n); commit(); toast(n.length + ' items added'); };
+$('pngBtn').onclick = () => {
+	const o = document.createElement('canvas'); o.width = IMG_W; o.height = IMG_H; const c = o.getContext('2d');
+	c.drawImage(img, 0, 0);
+	const save = { x: view.x, y: view.y, s: view.s }; view = { x: 0, y: 0, s: 1 };
+	for(const it of items) strokeItem(c, it, false);
+	view = save;
+	o.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-map.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+};
+
+try { const s = JSON.parse(localStorage.getItem(KEY) || '[]'); if(Array.isArray(s)) items = s; } catch(e){}
+setTool('line'); resize(); fit(); changed();
+})();
+</script>
+</body>
+</html>

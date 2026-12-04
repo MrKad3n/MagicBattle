@@ -1,0 +1,2163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="js/core/loading-screen.js?v=5"></script>
+<script src="js/core/keybinds.js?v=2"></script>
+	<meta charset="utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<meta name="description" content="Magic Battle menu" />
+	<title>Magic Battle</title>
+	<style>
+		:root {
+			--bg-top: #1a1633;
+			--bg-bottom: #0f1024;
+			--panel: rgba(255, 255, 255, 0.05);
+			--text: #f5f7ff;
+			--muted: #c2c8e8;
+			--border: rgba(255, 255, 255, 0.2);
+			--glow: rgba(255, 255, 255, 0.15);
+			--btn-green: #28a745;
+			--btn-green-hover: #23923d;
+		}
+
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+			font-family: Arial, sans-serif;
+		}
+
+		body {
+			min-height: 100vh;
+			color: var(--text);
+			background:
+				url('images/backgrounds/menu-bg.jpg'),
+				radial-gradient(70% 50% at 10% 10%, rgba(94, 60, 180, 0.35), transparent 60%),
+				radial-gradient(60% 50% at 85% 20%, rgba(46, 112, 206, 0.28), transparent 65%),
+				linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+			background-size: cover;
+			background-position: center;
+			background-attachment: fixed;
+			overflow-y: auto;
+		}
+
+		.menu-screen {
+			min-height: 100vh;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: flex-start;
+			padding: 36px 20px 24px;
+		}
+
+		h1 {
+			text-align: center;
+			color: #fff;
+			margin-top: 12px;
+			margin-bottom: 10px;
+			font-size: clamp(32px, 5vw, 54px);
+			text-shadow: 2px 2px 4px #000;
+			letter-spacing: 0.5px;
+		}
+
+		.subtitle {
+			color: var(--muted);
+			text-align: center;
+			margin-bottom: 34px;
+			text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+		}
+
+		.mode-grid {
+			width: min(1400px, 96vw);
+			display: grid;
+			grid-template-columns: repeat(3, minmax(220px, 1fr));
+			gap: 22px;
+			align-items: stretch;
+		}
+
+		.mode-card {
+			background: var(--panel);
+			border: 3px solid var(--border);
+			border-radius: 12px;
+			min-height: 56vh;
+			max-height: 620px;
+			padding: 18px;
+			text-align: center;
+			position: relative;
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+			transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+			background-size: cover;
+			background-position: center;
+			isolation: isolate;
+		}
+
+		.mode-card::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background-image: inherit;
+			background-size: cover;
+			background-position: center;
+			filter: brightness(0.68) blur(2px);
+			transform: scale(1.03);
+			z-index: -2;
+		}
+
+		.mode-card::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background: linear-gradient(180deg, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.55));
+			z-index: -1;
+		}
+
+		.mode-card:hover {
+			transform: translateY(-6px);
+			box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--glow);
+			border-color: rgba(255, 255, 255, 0.45);
+		}
+
+		.mode-card h2,
+		.mode-card p,
+		.mode-card button {
+			position: relative;
+			z-index: 1;
+			text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
+		}
+
+		.mode-card h2 {
+			margin-bottom: 14px;
+			font-size: clamp(24px, 2vw, 30px);
+			text-transform: uppercase;
+			letter-spacing: 1px;
+		}
+
+		.mode-card p {
+			margin: 0 auto 24px;
+			color: #f1f3ff;
+			width: 92%;
+			line-height: 1.35;
+			font-size: 15px;
+		}
+
+		.mode-card button {
+			margin: 0 auto;
+			padding: 11px 22px;
+			min-width: 160px;
+			font-size: 16px;
+			border: none;
+			border-radius: 6px;
+			background-color: var(--btn-green);
+			color: #fff;
+			cursor: pointer;
+			box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+			transition: background-color 0.2s ease, transform 0.2s ease;
+		}
+
+		.mode-card button:hover {
+			background-color: var(--btn-green-hover);
+			transform: translateY(-1px);
+		}
+
+		#sandbox-card {
+			border-color: #17a2b8;
+			background-image: url('images/backgrounds/sandbox-card.jpg');
+		}
+
+		#inventory-card {
+			border-color: #9c27b0;
+			background-image: url('images/backgrounds/inventory-card.jpg');
+		}
+
+		#dungeons-card {
+			border-color: #ffc107;
+			background-image: url('images/backgrounds/dungeons-card.jpg');
+		}
+
+		#pvp-card {
+			border-color: #ff6b6b;
+			background-image: url('images/backgrounds/pvp-card.jpg');
+		}
+
+		#raids-card {
+			border-color: #cc44ff;
+			background-image: url('images/backgrounds/raids-card.jpg');
+		}
+
+		#openworld-card {
+			border-color: #22cc88;
+			background-image: url('images/backgrounds/openworld-card.jpg');
+		}
+
+		#map-card {
+			border-color: #4aa3ff;
+			background-image: url('images/worldmaps/coordinate-map.jpg');
+		}
+
+		#coordMapOverlay {
+			position: fixed;
+			inset: 0;
+			z-index: 160;
+			background: rgba(0,0,0,0.88);
+			display: none;
+			align-items: center;
+			justify-content: center;
+			flex-direction: column;
+			padding: 16px;
+		}
+		#coordMapOverlay.open { display: flex; }
+		#coordMapTitle {
+			font-size: 26px;
+			color: #fff;
+			margin-bottom: 10px;
+			text-shadow: 2px 2px 6px #000;
+			letter-spacing: 1px;
+		}
+		#coordMapWrap {
+			position: relative;
+			width: min(1100px, 94vw);
+			aspect-ratio: 1024 / 571;
+			max-height: 78vh;
+			border: 3px solid rgba(255,255,255,0.25);
+			border-radius: 12px;
+			overflow: visible;
+			background: #0b1220 url('images/worldmaps/coordinate-map.jpg') center/100% 100% no-repeat;
+			box-shadow: 0 8px 30px rgba(0,0,0,0.55);
+		}
+		#coordMapLines {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			z-index: 2;
+			overflow: visible;
+		}
+		#coordMapLines .coord-seg {
+			stroke: rgba(74, 163, 255, 0.72);
+			stroke-width: 2;
+			vector-effect: non-scaling-stroke;
+			pointer-events: none;
+		}
+		#coordMapLines .coord-seg-hit {
+			stroke: rgba(255, 255, 255, 0.01);
+			stroke-width: 16;
+			vector-effect: non-scaling-stroke;
+			pointer-events: stroke;
+			cursor: pointer;
+		}
+		#coordMapLines g.coord-line.is-hover .coord-seg {
+			stroke: #ffe27a;
+			stroke-width: 3.5;
+		}
+		#coordMapLines g.coord-line.has-dest .coord-seg {
+			stroke: rgba(255, 176, 70, 0.95);
+			stroke-width: 3;
+		}
+		#coordMapLabels {
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			overflow: visible;
+			z-index: 3;
+		}
+		.coord-label {
+			position: absolute;
+			transform: translate(6px, -5px);
+			font: 700 9px/1 Arial, sans-serif;
+			color: #fff;
+			text-shadow: 0 0 3px #000, 0 1px 2px #000, 1px 0 2px #000;
+			white-space: nowrap;
+			letter-spacing: 0.3px;
+		}
+		#coordMapPopup {
+			position: absolute;
+			z-index: 5;
+			display: none;
+			min-width: 140px;
+			max-width: 220px;
+			padding: 8px 10px;
+			border-radius: 8px;
+			background: rgba(12, 16, 28, 0.94);
+			border: 1px solid rgba(255, 226, 122, 0.55);
+			box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+			color: #fff;
+			pointer-events: none;
+		}
+		#coordMapPopup.open { display: block; }
+		#coordMapPopup .popup-line {
+			font-size: 13px;
+			font-weight: 700;
+			color: #ffe27a;
+			margin-bottom: 3px;
+		}
+		#coordMapPopup .popup-empty {
+			font-size: 11px;
+			color: #c2c8e8;
+		}
+		#coordMapClose {
+			margin-top: 12px;
+			padding: 8px 18px;
+			border: none;
+			border-radius: 6px;
+			background: #4aa3ff;
+			color: #fff;
+			font-weight: bold;
+			cursor: pointer;
+		}
+		#coordMapClose:hover { background: #3b8fe6; }
+
+		@media (max-width: 1080px) {
+			.mode-grid {
+				grid-template-columns: repeat(2, minmax(220px, 1fr));
+			}
+			.mode-card {
+				min-height: 44vh;
+			}
+		}
+
+		@media (max-width: 620px) {
+			body {
+				overflow-y: auto;
+			}
+			.menu-screen {
+				padding-bottom: 28px;
+			}
+			.mode-grid {
+				grid-template-columns: 1fr;
+			}
+			.mode-card {
+				min-height: 36vh;
+			}
+			.mode-card h2 {
+				font-size: 26px;
+			}
+		}
+
+		/* Settings button */
+		#settingsBtn {
+			position: fixed;
+			top: 16px;
+			right: 16px;
+			z-index: 100;
+			width: 44px;
+			height: 44px;
+			border-radius: 50%;
+			border: 2px solid var(--border);
+			background: rgba(0,0,0,0.5);
+			color: #fff;
+			font-size: 22px;
+			cursor: pointer;
+			transition: background 0.2s, transform 0.2s;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+		#settingsBtn:hover {
+			background: rgba(108,92,231,0.5);
+			transform: rotate(30deg);
+		}
+
+		/* Account button (top-right, left of settings) */
+		#accountBtn {
+			position: fixed;
+			top: 16px;
+			right: 70px;
+			z-index: 100;
+			height: 44px;
+			padding: 0 16px;
+			border-radius: 22px;
+			border: 2px solid var(--border);
+			background: rgba(0,0,0,0.5);
+			color: #fff;
+			font-size: 14px;
+			font-weight: 600;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			transition: background 0.2s, border-color 0.2s;
+		}
+		#accountBtn:hover { background: rgba(108,92,231,0.5); }
+		#accountBtn .acct-dot { width:8px;height:8px;border-radius:50%;background:#888; }
+		#accountBtn.signed-in .acct-dot { background:#44ff88; box-shadow:0 0 8px #44ff88; }
+
+		/* Generic modal overlay used by auth + pvp popups */
+		.mb-overlay {
+			position: fixed; inset: 0; z-index: 200;
+			background: rgba(0,0,0,0.72);
+			display: none; align-items: center; justify-content: center;
+			backdrop-filter: blur(3px);
+		}
+		.mb-overlay.open { display: flex; }
+		body.auth-locked .mode-grid,
+		body.auth-locked #settingsBtn { filter: blur(2px); pointer-events: none; opacity: 0.45; }
+		.mb-panel {
+			width: min(420px, 92vw);
+			background: linear-gradient(160deg, #1a1530, #120b22);
+			border: 2px solid var(--border);
+			border-radius: 16px;
+			padding: 26px 26px 22px;
+			box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+			color: #fff;
+		}
+		.mb-panel h3 { margin: 0 0 4px; font-size: 22px; }
+		.mb-panel .mb-sub { color: #b9b3d6; font-size: 13px; margin: 0 0 18px; }
+		.mb-panel label { display:block; font-size:12px; color:#cfc8ea; margin: 10px 0 4px; }
+		.mb-panel input[type=email],
+		.mb-panel input[type=password],
+		.mb-panel input[type=text] {
+			width: 100%; box-sizing: border-box;
+			padding: 11px 12px; border-radius: 9px;
+			border: 1px solid var(--border);
+			background: rgba(0,0,0,0.45); color: #fff; font-size: 14px;
+		}
+		.mb-btn {
+			width: 100%; margin-top: 16px; padding: 12px;
+			border: none; border-radius: 10px; cursor: pointer;
+			background: linear-gradient(90deg,#6c5ce7,#8e7bff);
+			color:#fff; font-size:15px; font-weight:700;
+			transition: filter 0.15s;
+		}
+		.mb-btn:hover { filter: brightness(1.12); }
+		.mb-btn.secondary { background: rgba(255,255,255,0.08); border:1px solid var(--border); }
+		.mb-btn:disabled { opacity:0.55; cursor:default; }
+		.mb-link { display:block; text-align:center; margin-top:14px; color:#8e7bff; font-size:13px; cursor:pointer; background:none; border:none; width:100%; }
+		.mb-msg { margin-top:12px; font-size:13px; min-height:18px; text-align:center; }
+		.mb-msg.err { color:#ff7b7b; }
+		.mb-msg.ok { color:#5be08a; }
+		.pvp-choice {
+			display:flex; flex-direction:column; gap:12px; margin-top:8px;
+		}
+		.pvp-opt {
+			text-align:left; padding:16px; border-radius:12px; cursor:pointer;
+			border:1px solid var(--border); background: rgba(255,255,255,0.04);
+			color:#fff; transition: background 0.15s, border-color 0.15s;
+		}
+		.pvp-opt:hover { background: rgba(108,92,231,0.18); border-color:#8e7bff; }
+		.pvp-opt b { font-size:16px; }
+		.pvp-opt span { display:block; color:#b9b3d6; font-size:12.5px; margin-top:3px; }
+		.pvp-spinner {
+			width:34px;height:34px;margin:16px auto 6px;border-radius:50%;
+			border:3px solid rgba(255,255,255,0.18); border-top-color:#8e7bff;
+			animation: mbspin 0.9s linear infinite;
+		}
+		@keyframes mbspin { to { transform: rotate(360deg); } }
+		.pvp-seats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+		.pvp-seat { border:1px solid rgba(142,123,255,0.35); border-radius:10px; padding:8px 10px; text-align:left; font-size:13px; background:rgba(20,16,40,0.6); }
+		.pvp-seat i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+		.pvp-seat.empty { opacity:0.45; font-style:italic; }
+		.pvp-seat small { display:block; color:#b9b3d6; font-size:11px; margin-top:2px; }
+		.pvp-modes { display:flex; gap:6px; justify-content:center; margin:6px 0; }
+		.pvp-mode { flex:1; padding:7px 6px; border-radius:8px; border:1px solid rgba(142,123,255,0.45); background:rgba(20,16,40,0.7); color:#e9e4ff; cursor:pointer; font-weight:700; }
+		.pvp-mode.on { background:#6c5ce7; border-color:#a99bff; }
+		.pvp-mode:disabled { opacity:0.35; cursor:not-allowed; }
+		.code-display { font-size:34px; letter-spacing:10px; font-weight:800; text-align:center; margin:14px 0; color:#8e7bff; }
+
+		/* Settings modal */
+		#settingsOverlay {
+			position: fixed;
+			inset: 0;
+			z-index: 200;
+			background: rgba(0,0,0,0.7);
+			display: none;
+			align-items: center;
+			justify-content: center;
+		}
+		#settingsOverlay.open { display: flex; }
+		#settingsPanel {
+			background: linear-gradient(135deg, #1a1633, #0f1024);
+			border: 2px solid var(--border);
+			border-radius: 14px;
+			padding: 28px 34px;
+			min-width: 340px;
+			max-width: 440px;
+			box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+		}
+		#settingsPanel h2 {
+			margin-bottom: 20px;
+			font-size: 22px;
+			text-align: center;
+		}
+		.setting-row {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 12px 0;
+			border-bottom: 1px solid rgba(255,255,255,0.1);
+		}
+		.setting-row:last-child { border-bottom: none; }
+		.setting-label {
+			font-size: 15px;
+			color: var(--text);
+		}
+		.setting-desc {
+			font-size: 11px;
+			color: var(--muted);
+			margin-top: 2px;
+		}
+		/* Toggle switch */
+		.toggle {
+			position: relative;
+			width: 48px;
+			height: 26px;
+			flexShrink: 0;
+		}
+		.toggle input { opacity: 0; width: 0; height: 0; }
+		.toggle .slider {
+			position: absolute;
+			inset: 0;
+			background: rgba(255,255,255,0.15);
+			border-radius: 26px;
+			cursor: pointer;
+			transition: background 0.25s;
+		}
+		.toggle .slider::before {
+			content: '';
+			position: absolute;
+			width: 20px;
+			height: 20px;
+			left: 3px;
+			bottom: 3px;
+			background: #fff;
+			border-radius: 50%;
+			transition: transform 0.25s;
+		}
+		.toggle input:checked + .slider {
+			background: #6c5ce7;
+		}
+		.toggle input:checked + .slider::before {
+			transform: translateX(22px);
+		}
+		#settingsClose {
+			margin-top: 18px;
+			width: 100%;
+			padding: 10px;
+			border: none;
+			border-radius: 6px;
+			background: rgba(255,255,255,0.12);
+			color: #fff;
+			font-size: 14px;
+			cursor: pointer;
+			transition: background 0.2s;
+		}
+		#settingsClose:hover { background: rgba(255,255,255,0.22); }
+
+		/* ============ WORLD MAP ============ */
+		#worldMapOverlay {
+			position: fixed;
+			inset: 0;
+			z-index: 150;
+			background: rgba(0,0,0,0.85);
+			display: none;
+			align-items: center;
+			justify-content: center;
+			flex-direction: column;
+		}
+		#worldMapOverlay.open { display: flex; }
+
+		#worldMapTitle {
+			font-size: 28px;
+			color: #fff;
+			margin-bottom: 12px;
+			text-shadow: 2px 2px 6px #000;
+			letter-spacing: 1px;
+		}
+
+		#worldMapContainer {
+			position: relative;
+			/* Scale to fit the world-map.jpg (1376×768, ~1.79:1 aspect) */
+			width: min(1100px, 92vw);
+			aspect-ratio: 1376 / 768;
+			max-height: 78vh;
+			border: 3px solid rgba(255,255,255,0.25);
+			border-radius: 14px;
+			overflow: hidden;
+			background: url('images/assests/world-map.jpg') center/cover no-repeat;
+			box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+		}
+
+		/* Hover highlight canvas overlays the entire map */
+		#mapHighlightCanvas {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			z-index: 4;
+			pointer-events: auto;
+			cursor: default;
+		}
+
+		.map-location {
+			display: none;
+		}
+
+		.map-icon {
+			width: 52px;
+			height: 52px;
+			border-radius: 50%;
+			border: 3px solid;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 24px;
+			margin: 0 auto 4px;
+			box-shadow: 0 0 12px rgba(0,0,0,0.5), 0 0 20px var(--loc-glow);
+			animation: mapPulse 3s ease-in-out infinite;
+		}
+
+		@keyframes mapPulse {
+			0%, 100% { box-shadow: 0 0 12px rgba(0,0,0,0.5), 0 0 16px var(--loc-glow); }
+			50% { box-shadow: 0 0 12px rgba(0,0,0,0.5), 0 0 28px var(--loc-glow); }
+		}
+
+		.map-name {
+			font-size: 12px;
+			font-weight: bold;
+			color: #fff;
+			text-shadow: 1px 1px 3px #000, 0 0 8px rgba(0,0,0,0.8);
+			white-space: nowrap;
+		}
+		.map-sub {
+			font-size: 9px;
+			color: #bbb;
+			text-shadow: 1px 1px 2px #000;
+		}
+
+		/* Locked / coming-soon locations */
+		.map-location.locked {
+			opacity: 0.45;
+			cursor: default;
+			filter: grayscale(0.6);
+		}
+		.map-location.locked:hover {
+			transform: translate(-50%, -50%) scale(1.04);
+			filter: grayscale(0.4) brightness(1.1);
+		}
+		.map-location.locked .map-icon {
+			border-color: #666 !important;
+			box-shadow: 0 0 8px rgba(0,0,0,0.4);
+			animation: none;
+		}
+		.map-location.crossed .map-name {
+			text-decoration: line-through;
+			text-decoration-thickness: 2px;
+		}
+		.map-locked-tag {
+			font-size: 8px;
+			color: #999;
+			font-style: italic;
+			text-shadow: 1px 1px 2px #000;
+		}
+
+		/* Map roads / paths between locations */
+		#mapPaths {
+			position: absolute;
+			inset: 0;
+			z-index: 2;
+			pointer-events: none;
+		}
+		#mapPaths line {
+			stroke: rgba(255,255,255,0.12);
+			stroke-width: 2;
+			stroke-dasharray: 8 6;
+		}
+
+		/* Compass rose */
+		#mapCompass {
+			position: absolute;
+			bottom: 12px;
+			left: 14px;
+			z-index: 5;
+			color: rgba(255,255,255,0.25);
+			font-size: 11px;
+			text-align: center;
+			pointer-events: none;
+			line-height: 1.4;
+		}
+
+		#worldMapClose {
+			margin-top: 14px;
+			padding: 10px 32px;
+			border: 1px solid rgba(255,255,255,0.25);
+			border-radius: 6px;
+			background: rgba(255,255,255,0.1);
+			color: #fff;
+			font-size: 14px;
+			cursor: pointer;
+			transition: background 0.2s;
+		}
+		#worldMapClose:hover { background: rgba(255,255,255,0.2); }
+
+		/* Location popup / confirm panel */
+		#locPopup {
+			position: fixed;
+			inset: 0;
+			z-index: 160;
+			background: rgba(0,0,0,0.6);
+			display: none;
+			align-items: center;
+			justify-content: center;
+		}
+		#locPopup.open { display: flex; }
+
+		#locPanel {
+			background: linear-gradient(135deg, #1a1633, #0f1024);
+			border: 2px solid var(--border);
+			border-radius: 14px;
+			padding: 26px 32px;
+			min-width: 320px;
+			max-width: 420px;
+			box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+			text-align: center;
+		}
+		#locPanel h3 {
+			font-size: 22px;
+			margin-bottom: 6px;
+		}
+		#locPanel .loc-desc {
+			color: var(--muted);
+			font-size: 13px;
+			margin-bottom: 18px;
+			line-height: 1.4;
+		}
+		.diff-buttons {
+			display: flex;
+			gap: 8px;
+			justify-content: center;
+			margin-bottom: 14px;
+		}
+		.diff-btn {
+			padding: 9px 18px;
+			border: 2px solid rgba(255,255,255,0.2);
+			border-radius: 6px;
+			background: rgba(255,255,255,0.06);
+			color: #fff;
+			font-size: 13px;
+			cursor: pointer;
+			transition: all 0.2s;
+			min-width: 80px;
+		}
+		.diff-btn:hover { background: rgba(255,255,255,0.14); }
+		.diff-btn.selected {
+			border-color: #6c5ce7;
+			background: rgba(108,92,231,0.25);
+		}
+		.diff-btn.easy { border-color: rgba(46,204,113,0.5); }
+		.diff-btn.easy.selected { border-color: #2ecc71; background: rgba(46,204,113,0.2); }
+		.diff-btn.normal { border-color: rgba(241,196,15,0.5); }
+		.diff-btn.normal.selected { border-color: #f1c40f; background: rgba(241,196,15,0.2); }
+		.diff-btn.hard { border-color: rgba(231,76,60,0.5); }
+		.diff-btn.hard.selected { border-color: #e74c3c; background: rgba(231,76,60,0.2); }
+		.diff-btn.nightmare { border-color: rgba(224,112,255,0.5); }
+		.diff-btn.nightmare.selected { border-color: #e070ff; background: rgba(224,112,255,0.2); }
+
+		#locTravelBtn {
+			padding: 11px 28px;
+			border: none;
+			border-radius: 6px;
+			background: var(--btn-green);
+			color: #fff;
+			font-size: 15px;
+			font-weight: bold;
+			cursor: pointer;
+			transition: background 0.2s, transform 0.2s;
+			min-width: 160px;
+		}
+		#locTravelBtn:hover {
+			background: var(--btn-green-hover);
+			transform: translateY(-1px);
+		}
+		#locCancelBtn {
+			margin-top: 8px;
+			padding: 8px 20px;
+			border: none;
+			background: none;
+			color: var(--muted);
+			font-size: 13px;
+			cursor: pointer;
+		}
+		.sub-locations {
+			display: flex;
+			gap: 10px;
+			justify-content: center;
+			margin-bottom: 14px;
+		}
+		.sub-loc-btn {
+			padding: 12px 22px;
+			border: 2px solid rgba(108,92,231,0.5);
+			border-radius: 8px;
+			background: rgba(108,92,231,0.12);
+			color: #fff;
+			font-size: 14px;
+			font-weight: bold;
+			cursor: pointer;
+			transition: all 0.2s;
+			min-width: 130px;
+		}
+		.sub-loc-btn:hover {
+			background: rgba(108,92,231,0.3);
+			border-color: #6c5ce7;
+			transform: translateY(-1px);
+		}
+		.sub-loc-btn .sub-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+		.sub-loc-btn .sub-label { font-size: 11px; color: var(--muted); font-weight: normal; }
+		#locCancelBtn:hover { color: #fff; }
+	</style>
+	<!-- the menu theme: the in-game HUD's gold-framed look (css/menu-theme.css), art in images/menu/ -->
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cinzel+Decorative:wght@900&family=Alegreya+Sans:wght@400;500;700&display=swap">
+	<link rel="stylesheet" href="css/menu-theme.css?v=5">
+</head>
+<body>
+<div id="versionBadge" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:11px/1.2 monospace;color:rgba(255,255,255,0.5);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,0.85);user-select:none;" title="Latest update">BETA 0.33 · Updated 4 Dec 2026</div>
+	<button id="accountBtn" title="Account"><span class="acct-dot"></span><span id="accountLabel">Sign In</span></button>
+	<button id="settingsBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+
+	<!-- Auth modal -->
+	<div id="authOverlay" class="mb-overlay">
+		<div class="mb-panel">
+			<h3 id="authTitle">Sign In</h3>
+			<p class="mb-sub" id="authSub">Sign in to save your spells, loadouts and stats to your account.</p>
+			<div id="authForm">
+				<label for="authEmail">Email</label>
+				<input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" />
+				<label for="authPass">Password</label>
+				<input id="authPass" type="password" autocomplete="current-password" placeholder="••••••••" />
+				<button id="authSubmit" class="mb-btn" type="button">Sign In</button>
+				<button id="authToggle" class="mb-link" type="button">Need an account? Sign up</button>
+				<div id="authMsg" class="mb-msg"></div>
+			</div>
+			<div id="authSignedIn" style="display:none">
+				<p class="mb-sub" style="margin-top:6px">Signed in as <b id="authWho"></b>. Your progress syncs to the cloud automatically.</p>
+				<button id="authSignOut" class="mb-btn secondary" type="button">Sign Out</button>
+			</div>
+			<button id="authClose" class="mb-link" type="button">Close</button>
+		</div>
+	</div>
+
+	<!-- PvP modal -->
+	<div id="pvpOverlay" class="mb-overlay">
+		<div class="mb-panel">
+			<h3 id="pvpTitle">Player vs Player</h3>
+			<p class="mb-sub" id="pvpSub">Choose how you want to battle.</p>
+
+			<div id="pvpChoice" class="pvp-choice">
+				<button class="pvp-opt" id="pvpCasual" type="button">
+					<b>Casual 1v1</b>
+					<span>Jump in the queue and get matched with another mage.</span>
+				</button>
+				<button class="pvp-opt" id="pvpCasualFfa" type="button">
+					<b>Casual Free-for-all (up to 4)</b>
+					<span>Everyone against everyone. Starts with four, or with whoever is waiting after 25 s.</span>
+				</button>
+				<button class="pvp-opt" id="pvpCasualTeams" type="button">
+					<b>Casual 2v2</b>
+					<span>Two teams of two. Starts when four mages are queued.</span>
+				</button>
+				<button class="pvp-opt" id="pvpPrivateCreate" type="button">
+					<b>Create Private Room (up to 4)</b>
+					<span>Get a code to share. As the host you choose 1v1, free-for-all or 2v2 and start.</span>
+				</button>
+				<button class="pvp-opt" id="pvpPrivateJoin" type="button">
+					<b>Join with Code</b>
+					<span>Enter a friend's room code.</span>
+				</button>
+				<button class="pvp-opt" id="pvpPractice" type="button">
+					<b>Practice Arena</b>
+					<span>Try the three arenas offline, with a rune mage to spar against. (Online, the host picks the arena.)</span>
+				</button>
+			</div>
+
+			<div id="pvpJoinForm" style="display:none">
+				<label for="pvpCodeInput">Match code</label>
+				<input id="pvpCodeInput" type="text" maxlength="6" placeholder="ABCD" style="text-transform:uppercase;text-align:center;letter-spacing:6px;font-size:20px;" />
+				<button id="pvpJoinGo" class="mb-btn" type="button">Join Match</button>
+			</div>
+
+			<div id="pvpQueue" style="display:none;text-align:center">
+				<div class="pvp-spinner"></div>
+				<div id="pvpQueueStatus" class="mb-sub">Searching for an opponent…</div>
+				<div id="pvpCodeWrap" style="display:none">
+					<div class="mb-sub">Share this code with your friends (up to 4 in the room):</div>
+					<div id="pvpCodeDisplay" class="code-display">----</div>
+				</div>
+				<div id="pvpRoom" style="display:none">
+					<div id="pvpSeats" class="pvp-seats"></div>
+					<div id="pvpModes" class="pvp-modes" style="display:none">
+						<button type="button" data-mode="duel" class="pvp-mode">1v1</button>
+						<button type="button" data-mode="ffa" class="pvp-mode">Free-for-all</button>
+						<button type="button" data-mode="teams" class="pvp-mode">2v2 Teams</button>
+					</div>
+					<div id="pvpModeHint" class="mb-sub" style="font-size:12px"></div>
+					<button id="pvpStart" class="mb-btn" type="button" style="display:none">Start Match</button>
+				</div>
+			</div>
+
+			<div id="pvpMsg" class="mb-msg"></div>
+			<button id="pvpBack" class="mb-btn secondary" type="button" style="display:none">Back</button>
+			<button id="pvpClose" class="mb-link" type="button">Close</button>
+		</div>
+	</div>
+
+	<div id="settingsOverlay">
+		<div id="settingsPanel">
+			<h2>Settings</h2>
+			<div class="setting-row">
+				<div>
+					<div class="setting-label">Test Mode</div>
+					<div class="setting-desc">Unlock all shapes, behaviors, effects, and max power regardless of rank.</div>
+				</div>
+				<label class="toggle">
+					<input type="checkbox" id="testModeToggle" />
+					<span class="slider"></span>
+				</label>
+			</div>
+			<div class="setting-row" style="display:none">
+				<div>
+					<div class="setting-label">⏩ Advance Quest</div>
+					<div class="setting-desc">Skip ahead one quest in each active questline.</div>
+				</div>
+				<button id="advanceQuestBtn" style="padding:6px 16px;border:none;border-radius:6px;background:#28a745;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Advance</button>
+			</div>
+			<div class="setting-row" style="display:none">
+				<div>
+					<div class="setting-label">⏪ Rewind Quest</div>
+					<div class="setting-desc">Step back one quest in each active questline. Useful for replaying content.</div>
+				</div>
+				<button id="rewindQuestBtn" style="padding:6px 16px;border:none;border-radius:6px;background:#6c5ce7;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Rewind</button>
+			</div>
+			<div class="setting-row" style="display:none">
+				<div>
+					<div class="setting-label">⏪ Rewind Side Quests</div>
+					<div class="setting-desc">Step back one stage in side quests (Storm Islands).</div>
+				</div>
+				<button id="rewindSideQuestsBtn" style="padding:6px 16px;border:none;border-radius:6px;background:#e17055;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Rewind All</button>
+			</div>
+			<div class="setting-row" style="display:none">
+				<div>
+					<div class="setting-label">Reset Quests &amp; Story</div>
+					<div class="setting-desc">Clear all tutorial and city quest progress. This cannot be undone.</div>
+				</div>
+				<button id="resetQuestsBtn" style="padding:6px 16px;border:none;border-radius:6px;background:#e74c3c;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Reset</button>
+			</div>
+			<div class="setting-row">
+				<div>
+					<div class="setting-label">Reset All Progress</div>
+					<div class="setting-desc">Wipes everything: items, spells, equipment, XP, and story. Cannot be undone!</div>
+				</div>
+				<button id="resetAllProgressBtn" style="padding:6px 16px;border:none;border-radius:6px;background:#8b0000;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Reset All</button>
+			</div>
+			<div class="setting-row">
+				<div>
+					<div class="setting-label">Unlock All Bestiary</div>
+					<div class="setting-desc">Marks every enemy as discovered so they appear in the Bestiary and as necro summons.</div>
+				</div>
+				<button id="unlockBestiaryBtn" style="padding:6px 16px;border:none;border-radius:6px;background:#8e44ad;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Unlock All</button>
+			</div>
+
+			<div class="setting-row">
+				<div>
+					<div class="setting-label">Rig Editor</div>
+					<div class="setting-desc">Place and pose the player's and the bosses' rig parts, animate them, and copy the code that makes your design permanent.</div>
+				</div>
+				<button id="openRigEditorBtn" onclick="location.href='pages/rig-editor.html'" style="padding:6px 16px;border:none;border-radius:6px;background:#2e86de;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Open</button>
+			</div>
+
+			<div class="setting-row">
+				<div>
+					<div class="setting-label">Map Maker</div>
+					<div class="setting-desc">Draw your own guidelines (lines, shapes, labels, markers) over the empty world map, then copy the code to send it for the game.</div>
+				</div>
+				<button id="openMapMakerBtn" onclick="location.href='pages/map-maker.html'" style="padding:6px 16px;border:none;border-radius:6px;background:#2e86de;color:#fff;font-weight:bold;cursor:pointer;white-space:nowrap;">Open</button>
+			</div>
+
+			<!-- Spell Slot Keybinds -->
+			<div style="margin-top:12px;border-top:1px solid rgba(255,255,255,0.15);padding-top:14px;">
+				<div class="setting-label" style="margin-bottom:4px;">Spell Instant-Cast Keybinds</div>
+				<div class="setting-desc" style="margin-bottom:6px;">Fixed keys: <b>1–5</b> pick a spell · <b>Q</b> swap hand · <b>F</b> innate ↔ hand · <b>E</b> weapon special or item active · <b>B</b> Lightstep backstep · right-click guard.</div>
+				<div class="setting-desc" style="margin-bottom:10px;">Assign a key to each spell slot. Pressing it selects that slot <em>and</em> casts the spell. Holding it works like holding the mouse button. Click a box, then press a key; it saves at once. Esc or Backspace clears a box. Game controls (WASD, arrows, Space, Shift, E, M, L, N, Q, R, J, P and the number keys) can't be used, and each key can only be on one slot.</div>
+				<div id="keybindGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;">
+				</div>
+				<button id="saveKeybindsBtn" style="margin-top:10px;padding:6px 20px;border:none;border-radius:6px;background:#6c5ce7;color:#fff;font-weight:bold;cursor:pointer;width:100%;">Clear All Keybinds</button>
+			</div>
+
+			<button id="settingsClose">Close</button>
+		</div>
+	</div>
+
+	<!-- World Map Overlay -->
+	<div id="worldMapOverlay">
+		<div id="worldMapTitle">World Map</div>
+		<div id="worldMapContainer">
+			<canvas id="mapHighlightCanvas"></canvas>
+			<svg id="mapPaths" width="100%" height="100%">
+				<!-- EmberFall ↔ CinderWatch -->
+				<line x1="30%" y1="39%" x2="50%" y2="52%"/>
+				<!-- CinderWatch ↔ Iron Forge -->
+				<line x1="52%" y1="52%" x2="69%" y2="49%"/>
+				<!-- Iron Forge ↔ The Living Wilds -->
+				<line x1="69%" y1="49%" x2="80%" y2="65%"/>
+				<!-- CinderWatch ↔ Aurorafall -->
+				<line x1="50%" y1="48%" x2="49%" y2="18%"/>
+				<!-- EmberFall ↔ Aurorafall -->
+				<line x1="30%" y1="35%" x2="45%" y2="18%"/>
+				<!-- EmberFall ↔ Sylvaris Wildes -->
+				<line x1="30%" y1="42%" x2="33%" y2="68%"/>
+				<!-- EmberFall ↔ Volcano Observatory -->
+				<line x1="30%" y1="42%" x2="40%" y2="55%"/>
+				<!-- Volcano Observatory ↔ CinderWatch -->
+				<line x1="40%" y1="55%" x2="50%" y2="52%"/>
+				<!-- Volcano Observatory ↔ Sylvaris Wildes -->
+				<line x1="40%" y1="55%" x2="33%" y2="68%"/>
+				<!-- EmberFall ↔ Dragon Graveyard -->
+				<line x1="30%" y1="35%" x2="38%" y2="25%"/>
+				<!-- Volcano Observatory ↔ Dragon Graveyard -->
+				<line x1="40%" y1="52%" x2="38%" y2="28%"/>
+				<!-- CinderWatch ↔ Black Sands Desert -->
+				<line x1="50%" y1="55%" x2="54.5%" y2="76%"/>
+			</svg>
+
+			<!-- Storm Islands — far left (locked dynamically if rank < Mage) -->
+			<div class="map-location" style="left:7%;top:50%;--loc-glow:rgba(150,120,200,0.3)" data-loc="storm_islands">
+				<div class="map-icon" style="background:rgba(50,40,70,0.8);border-color:#8877aa"></div>
+				<div class="map-name">Storm Islands</div>
+				<div class="map-sub">Exploration</div>
+			</div>
+
+			<!-- EmberFall — upper-center-left -->
+			<div class="map-location" style="left:30%;top:39%;--loc-glow:rgba(255,170,50,0.4)" data-loc="emberfall">
+				<div class="map-icon" style="background:rgba(80,50,20,0.8);border-color:#cc8833"></div>
+				<div class="map-name">EmberFall</div>
+				<div class="map-sub">City</div>
+			</div>
+
+			<!-- Sylvaris Wildes — below-left of EmberFall -->
+			<div class="map-location" style="left:33%;top:68%;--loc-glow:rgba(80,200,120,0.4)" data-loc="sylvaris_wildes">
+				<div class="map-icon" style="background:rgba(30,60,30,0.8);border-color:#44aa66"></div>
+				<div class="map-name">Sylvaris Wildes</div>
+				<div class="map-sub">Exploration</div>
+			</div>
+
+			<!-- Volcano Observatory — between EmberFall, Sylvaris, and CinderWatch -->
+			<div class="map-location" style="left:40%;top:55%;--loc-glow:rgba(255,120,40,0.45)" data-loc="volcano_observatory">
+				<div class="map-icon" style="background:rgba(80,40,15,0.85);border-color:#e67e22"></div>
+				<div class="map-name">Volcano Observatory</div>
+				<div class="map-sub">Outpost</div>
+			</div>
+
+			<!-- CinderWatch (Fire Dungeon) — center -->
+			<div class="map-location" style="left:50%;top:52%;--loc-glow:rgba(255,80,30,0.5)" data-loc="cinderwatch">
+				<div class="map-icon" style="background:rgba(100,30,10,0.85);border-color:#e74c3c"></div>
+				<div class="map-name">CinderWatch</div>
+				<div class="map-sub">Fire Dungeon</div>
+			</div>
+
+			<!-- Black Sands Desert — 150px below and 50px right of CinderWatch -->
+			<div class="map-location" style="left:54.5%;top:76%;--loc-glow:rgba(196,160,53,0.5)" data-loc="black_sands">
+				<div class="map-icon" style="background:rgba(60,45,20,0.85);border-color:#c4a035"></div>
+				<div class="map-name">Black Sands</div>
+				<div class="map-sub">Desert</div>
+			</div>
+
+			<!-- Iron Forge (Iron Dungeon) — closed -->
+			<div class="map-location locked crossed" style="left:80%;top:65%;--loc-glow:rgba(80,80,80,0.25)" data-loc="ironforge">
+				<div class="map-icon" style="background:rgba(40,40,42,0.85);border-color:#666"></div>
+				<div class="map-name" style="text-decoration:line-through">Iron Forge</div>
+				<div class="map-sub">Closed</div>
+			</div>
+
+			<!-- Ruins of the Arcane Council — above-right of Iron Forge -->
+			<div class="map-location" style="left:83.5%;top:24.5%;--loc-glow:rgba(140,40,220,0.5)" data-loc="arcane_ruins">
+				<div class="map-icon" style="background:rgba(30,10,40,0.85);border-color:#8c28dc"></div>
+				<div class="map-name">Arcane Ruins</div>
+				<div class="map-sub">Ancient Council</div>
+			</div>
+
+			<!-- The Living Wilds — below-right of Iron Forge -->
+			<div class="map-location" style="left:69%;top:49%;--loc-glow:rgba(100,200,80,0.4)" data-loc="ironridge">
+				<div class="map-icon" style="background:rgba(40,60,30,0.85);border-color:#27ae60"></div>
+				<div class="map-name">The Living Wilds</div>
+				<div class="map-sub">Jungle Dungeon</div>
+			</div>
+
+			<!-- Dragon Graveyard — above EmberFall, northwest of Aurorafall -->
+			<div class="map-location" style="left:38%;top:25%;--loc-glow:rgba(140,100,200,0.5)" data-loc="dragon_graveyard">
+				<div class="map-icon" style="background:rgba(40,30,50,0.85);border-color:#9b59b6"></div>
+				<div class="map-name">Dragon Graveyard</div>
+				<div class="map-sub">Ancient Bones</div>
+			</div>
+
+			<!-- Aurorafall (Ice Dungeon) — top center -->
+			<div class="map-location" style="left:49%;top:15%;--loc-glow:rgba(80,170,255,0.5)" data-loc="aurorafall">
+				<div class="map-icon" style="background:rgba(20,40,80,0.85);border-color:#3498db"></div>
+				<div class="map-name">Aurorafall</div>
+				<div class="map-sub">Ice Dungeon</div>
+			</div>
+
+			<div id="mapCompass">N<br>W ✦ E<br>S</div>
+		</div>
+		<button id="worldMapClose">← Back to Menu</button>
+	</div>
+
+	<!-- Location Popup -->
+	<div id="locPopup">
+		<div id="locPanel">
+			<h3 id="locTitle"></h3>
+			<div class="loc-desc" id="locDesc"></div>
+			<div class="diff-buttons" id="locDiffBtns" style="display:none"></div>
+			<div class="sub-locations" id="locSubBtns" style="display:none"></div>
+			<button id="locTravelBtn">Travel</button><br>
+			<button id="locCancelBtn">Cancel</button>
+		</div>
+	</div>
+
+	<main class="menu-screen">
+		<h1>Magic Battle</h1>
+		<p class="subtitle">Choose your path</p>
+
+		<section class="mode-grid" aria-label="Game mode menu">
+			<article class="mode-card" id="sandbox-card">
+				<h2>Sandbox</h2>
+				<p>Experiment freely with spells, builds, and combos without progression pressure.</p>
+				<button id="sandboxBtn" type="button">Enter Sandbox</button>
+			</article>
+
+			<article class="mode-card" id="inventory-card">
+				<h2>Inventory</h2>
+				<p>Manage your gear, relics, and spell loadouts before heading into battle — and learn every part of the game in the tutorials.</p>
+				<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+					<button id="inventoryBtn" type="button">Open Inventory</button>
+					<button id="tutorialsBtn" type="button" onclick="if(requireAuth()) location.href='pages/inventory.html?tab=tutorials'">Tutorials</button>
+				</div>
+			</article>
+
+			<article class="mode-card" id="dungeons-card">
+				<h2>Dungeons</h2>
+				<p>Fight through dangerous floors, defeat bosses, and collect rare loot.</p>
+				<button id="dungeonsBtn" type="button">Start Dungeons</button>
+			</article>
+
+			<article class="mode-card" id="pvp-card">
+				<h2>PvP</h2>
+				<p>Challenge other players in competitive magic duels and climb the rankings.</p>
+				<button id="pvpBtn" type="button">Queue PvP</button>
+			</article>
+
+			<article class="mode-card" id="raids-card">
+				<h2>Raid Bosses</h2>
+				<p>Face devastating raid bosses with unique mechanics. Can you survive their onslaught?</p>
+				<button id="raidsBtn" type="button">Enter Raids</button>
+				<a href="pages/raids.html">s</a>
+			</article>
+
+			<article class="mode-card" id="map-card">
+				<h2>Map</h2>
+				<p>The world map of every place you can travel to, and the grid chart of EmberFall's roads.</p>
+				<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+					<button id="worldMapBtn" type="button">World Map</button>
+					<button id="coordMapBtn" type="button">Grid Map</button>
+				</div>
+			</article>
+		</section>
+	</main>
+
+	<div id="coordMapOverlay">
+		<div id="coordMapTitle">Map</div>
+		<div id="coordMapWrap">
+			<svg id="coordMapLines" viewBox="0 0 18 12" preserveAspectRatio="none"></svg>
+			<div id="coordMapLabels"></div>
+			<div id="coordMapPopup">
+				<div class="popup-line" id="coordMapPopupLine"></div>
+				<div class="popup-empty">No information.</div>
+			</div>
+		</div>
+		<button id="coordMapClose" type="button">← Back to Menu</button>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+	<script src="js/core/supabase-config.js?v=3"></script>
+	<script src="js/core/cloud-save.js?v=5"></script>
+	<script src="js/modes/pvp-net.js?v=10"></script>
+	<script src="js/world/world-map.js?v=4"></script>
+	<script>
+		const modeRoutes = {
+			sandbox: 'pages/dungeon.html?mode=sandbox',
+			inventory: 'pages/inventory.html',
+			dungeons: 'pages/dungeons.html',
+			raids: 'pages/raids.html'
+		};
+
+		function launchMode(mode) {
+			if (!requireAuth()) return;
+			const route = modeRoutes[mode];
+			if (route) {
+				window.location.href = route;
+			} else {
+				alert('Mode not configured yet.');
+			}
+		}
+
+		document.getElementById('sandboxBtn').addEventListener('click', () => launchMode('sandbox'));
+		document.getElementById('inventoryBtn').addEventListener('click', () => launchMode('inventory'));
+		document.getElementById('dungeonsBtn').addEventListener('click', () => launchMode('dungeons'));
+		document.getElementById('pvpBtn').addEventListener('click', () => openPvP());
+		document.getElementById('raidsBtn').addEventListener('click', () => launchMode('raids'));
+		document.getElementById('worldMapBtn').addEventListener('click', () => {
+			if (!requireAuth()) return;
+			openWorldMap();
+		});
+
+		(function setupCoordinateMap(){
+			const overlay = document.getElementById('coordMapOverlay');
+			const wrap = document.getElementById('coordMapWrap');
+			const labels = document.getElementById('coordMapLabels');
+			const linesSvg = document.getElementById('coordMapLines');
+			const popup = document.getElementById('coordMapPopup');
+			const popupLine = document.getElementById('coordMapPopupLine');
+			const COLS = 19;
+			const ROWS = 13;
+			const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+			const MAP_LINE_DESTINATIONS = {
+				'I6 — J6': { name: 'Western Emberfall Approach', url: 'pages/dungeon.html?mode=city&seg=west' },
+				'J6 — K6': { name: 'EmberFall City', url: 'pages/dungeon.html?mode=city' },
+				'J5 — J6': { name: 'King’s North Road', url: 'pages/dungeon.html?mode=city&seg=north' },
+				'I5 — I6': { name: 'The Upper Millstream', url: 'pages/dungeon.html?mode=city&seg=millstream' },
+				'I4 — I5': { name: 'The Pineward Rise', url: 'pages/dungeon.html?mode=city&seg=pineward' },
+				'I5 — J5': { name: 'The Kingsline Causeway', url: 'pages/dungeon.html?mode=city&seg=causeway' },
+				'J4 — J5': { name: 'The Northwatch Pass', url: 'pages/dungeon.html?mode=city&seg=northpass' },
+				'I4 — J4': { name: 'The Highland Traverse', url: 'pages/dungeon.html?mode=city&seg=traverse' },
+				// Frostmere: the near side opens at once; past the range (rows 1–2) only once you have stood on a crest
+				'I3 — I4': { name: 'The Hollowpine Ascent', url: 'pages/dungeon.html?mode=city&seg=hollowpine' },
+				'I2 — I3': { name: 'The Frostmere Wall', url: 'pages/dungeon.html?mode=city&seg=frostwall' },
+				'I1 — I2': { name: 'The Aurora Drift', url: 'pages/dungeon.html?mode=city&seg=auroradrift', sealed: true },
+				'J3 — J4': { name: 'The Shattered Stair', url: 'pages/dungeon.html?mode=city&seg=shatteredstair' },
+				'J2 — J3': { name: 'The Rimefang Col', url: 'pages/dungeon.html?mode=city&seg=rimefang' },
+				'J1 — J2': { name: 'The Lights’ Edge', url: 'pages/dungeon.html?mode=city&seg=lightsedge', sealed: true },
+				'I3 — J3': { name: 'The Range Foot', url: 'pages/dungeon.html?mode=city&seg=rangefoot' },
+				'I2 — J2': { name: 'The Aurora Fields', url: 'pages/dungeon.html?mode=city&seg=aurorafields', sealed: true },
+				'I1 — J1': { name: 'The Pale Rim', url: 'pages/dungeon.html?mode=city&seg=palerim', sealed: true },
+				// Cinder Ridge (K5–O6): open from the start
+				'K6 — L6': { name: 'The East Road', url: 'pages/dungeon.html?mode=city&seg=eastroad' },
+				'L6 — M6': { name: 'The Burnside', url: 'pages/dungeon.html?mode=city&seg=burnside' },
+				'M6 — N6': { name: 'The Ember Flats', url: 'pages/dungeon.html?mode=city&seg=emberflats' },
+				'N6 — O6': { name: 'The Lava Steps', url: 'pages/dungeon.html?mode=city&seg=lavasteps' },
+				'J5 — K5': { name: 'The Shrine Road', url: 'pages/dungeon.html?mode=city&seg=shrineroad' },
+				'K5 — L5': { name: 'Kettleford', url: 'pages/dungeon.html?mode=city&seg=kettleford' },
+				'L5 — M5': { name: 'The Smokewood', url: 'pages/dungeon.html?mode=city&seg=smokewood' },
+				'M5 — N5': { name: 'The Cinder Flank', url: 'pages/dungeon.html?mode=city&seg=cinderflank' },
+				'N5 — O5': { name: 'The Glass Road', url: 'pages/dungeon.html?mode=city&seg=glassroad' },
+				'K5 — K6': { name: 'The Gate Lane', url: 'pages/dungeon.html?mode=city&seg=gatelane' },
+				'L5 — L6': { name: 'The Orchard Climb', url: 'pages/dungeon.html?mode=city&seg=orchardclimb' },
+				'M5 — M6': { name: 'The Burn Line', url: 'pages/dungeon.html?mode=city&seg=burnline' },
+				'N5 — N6': { name: 'The Crater Road', url: 'pages/dungeon.html?mode=city&seg=craterroad' },
+				'O5 — O6': { name: 'The Obsidian Run', url: 'pages/dungeon.html?mode=city&seg=obsidianrun' },
+				'K4 — K5': { name: 'The Uplands Lane', url: 'pages/dungeon.html?mode=city&seg=uplandslane' },
+				'L4 — L5': { name: 'The Steamway', url: 'pages/dungeon.html?mode=city&seg=steamway' },
+				'M4 — M5': { name: 'The West Arc Road', url: 'pages/dungeon.html?mode=city&seg=westarc' },
+				'N4 — N5': { name: 'The Sulphur Climb', url: 'pages/dungeon.html?mode=city&seg=sulphurclimb' },
+				'O4 — O5': { name: 'The Shoulder Road', url: 'pages/dungeon.html?mode=city&seg=shoulderroad' },
+				'J4 — K4': { name: 'The Rangeside', url: 'pages/dungeon.html?mode=city&seg=rangeside' },
+				'K4 — L4': { name: 'The Steamwood', url: 'pages/dungeon.html?mode=city&seg=thaw' },
+				'L4 — M4': { name: 'The Scald Road', url: 'pages/dungeon.html?mode=city&seg=scaldroad' },
+				'M4 — N4': { name: 'The Temple Arc', url: 'pages/dungeon.html?mode=city&seg=templearc' },
+				'N4 — O4': { name: 'The Summit', url: 'pages/dungeon.html?mode=city&seg=summit' },
+				'K3 — K4': { name: 'The Icefall Vale', url: 'pages/dungeon.html?mode=city&seg=icefall' },
+				'L3 — L4': { name: 'The Mistwater Gorge', url: 'pages/dungeon.html?mode=city&seg=mistwater' },
+				'M3 — M4': { name: 'The Cinderfrost Notch', url: 'pages/dungeon.html?mode=city&seg=cinderfrost' },
+				'N3 — N4': { name: 'The Great Cone', url: 'pages/dungeon.html?mode=city&seg=greatcone' },
+				'O3 — O4': { name: 'The Dragonfall Cliffs', url: 'pages/dungeon.html?mode=city&seg=dragonfall' },
+				'N3 — O3': { name: 'The High Ridge', url: 'pages/dungeon.html?mode=city&seg=highridge' }
+			};
+			const frostmereCrossed = () => { try { return !!localStorage.getItem('magicBattle_ef_frostmere_crossed'); } catch (e) { return false; } };
+			const isSealed = (d) => !!(d && d.sealed && !frostmereCrossed());
+			let built = false;
+			function coordName(col, row){
+				return letters[col] + (row + 1);
+			}
+			function addSeg(c1, r1, c2, r2){
+				const name = coordName(c1, r1) + ' — ' + coordName(c2, r2);
+				const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+				g.classList.add('coord-line');
+				g.dataset.line = name;
+				const vis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+				vis.classList.add('coord-seg');
+				vis.setAttribute('x1', c1);
+				vis.setAttribute('y1', r1);
+				vis.setAttribute('x2', c2);
+				vis.setAttribute('y2', r2);
+				const hit = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+				hit.classList.add('coord-seg-hit');
+				hit.setAttribute('x1', c1);
+				hit.setAttribute('y1', r1);
+				hit.setAttribute('x2', c2);
+				hit.setAttribute('y2', r2);
+				g.appendChild(vis);
+				g.appendChild(hit);
+				const dest = MAP_LINE_DESTINATIONS[name];
+				if(dest){
+					g.classList.add('has-dest');
+					g.style.cursor = 'pointer';
+				}
+				g.addEventListener('pointerenter', () => {
+					g.classList.add('is-hover');
+					popupLine.textContent = dest ? (name + ' — ' + dest.name) : name;
+					popup.querySelector('.popup-empty').textContent = !dest ? 'No information.' : isSealed(dest) ? 'Sealed by the Frostmere Range. Cross it on foot first.' : 'Click to travel.';
+					popup.classList.add('open');
+				});
+				g.addEventListener('pointerleave', () => {
+					g.classList.remove('is-hover');
+					popup.classList.remove('open');
+				});
+				g.addEventListener('click', ev => {
+					ev.stopPropagation();
+					if(!dest || isSealed(dest)) return;
+					if(typeof requireAuth === 'function' && !requireAuth()) return;
+					window.location.href = dest.url;
+				});
+				linesSvg.appendChild(g);
+			}
+			function buildMap(){
+				if(built) return;
+				const frag = document.createDocumentFragment();
+				for(let col = 0; col < COLS; col++){
+					for(let row = 0; row < ROWS; row++){
+						const el = document.createElement('div');
+						el.className = 'coord-label';
+						el.textContent = coordName(col, row);
+						el.style.left = (col / (COLS - 1) * 100) + '%';
+						el.style.top = (row / (ROWS - 1) * 100) + '%';
+						frag.appendChild(el);
+					}
+				}
+				labels.appendChild(frag);
+				for(let col = 0; col < COLS; col++){
+					for(let row = 0; row < ROWS; row++){
+						if(col < COLS - 1) addSeg(col, row, col + 1, row);
+						if(row < ROWS - 1) addSeg(col, row, col, row + 1);
+					}
+				}
+				built = true;
+			}
+			function placePopup(clientX, clientY){
+				const rect = wrap.getBoundingClientRect();
+				let x = clientX - rect.left + 14;
+				let y = clientY - rect.top + 14;
+				const maxX = rect.width - popup.offsetWidth - 8;
+				const maxY = rect.height - popup.offsetHeight - 8;
+				if(x > maxX) x = clientX - rect.left - popup.offsetWidth - 12;
+				if(y > maxY) y = clientY - rect.top - popup.offsetHeight - 12;
+				popup.style.left = Math.max(8, x) + 'px';
+				popup.style.top = Math.max(8, y) + 'px';
+			}
+			function openCoordMap(){
+				buildMap();
+				overlay.classList.add('open');
+			}
+			function closeCoordMap(){
+				overlay.classList.remove('open');
+				popup.classList.remove('open');
+			}
+			wrap.addEventListener('pointermove', e => {
+				if(popup.classList.contains('open')) placePopup(e.clientX, e.clientY);
+			});
+			document.getElementById('coordMapBtn').addEventListener('click', openCoordMap);
+			document.getElementById('coordMapClose').addEventListener('click', closeCoordMap);
+			overlay.addEventListener('click', e => {
+				if(e.target === overlay) closeCoordMap();
+			});
+		})();
+
+		/* ============ ACCOUNTS (sign in / sign up) ============ */
+		const authOverlay = document.getElementById('authOverlay');
+		const accountBtn = document.getElementById('accountBtn');
+		const accountLabel = document.getElementById('accountLabel');
+		let authIsSignup = false;
+
+		function setAuthMode(signup) {
+			authIsSignup = signup;
+			document.getElementById('authTitle').textContent = signup ? 'Create Account' : 'Sign In';
+			document.getElementById('authSub').textContent = isLocalPlay()
+				? (signup
+					? 'Optional — create an account to sync this local save to the cloud.'
+					: 'Playing locally — progress is saved on this computer. Sign in anytime to sync to the cloud.')
+				: (signup
+					? 'Create an account to store your spells, loadouts and stats in the cloud.'
+					: 'Sign in to save your spells, loadouts and stats to your account.');
+			document.getElementById('authSubmit').textContent = signup ? 'Sign Up' : 'Sign In';
+			document.getElementById('authToggle').textContent = signup
+				? 'Already have an account? Sign in' : 'Need an account? Sign up';
+			document.getElementById('authPass').autocomplete = signup ? 'new-password' : 'current-password';
+			document.getElementById('authMsg').textContent = '';
+		}
+
+		let authGateLocked = false;
+		function isLocalPlay() { return !!(window.MB_LOCAL_PLAY || (window.CloudSave && CloudSave.localPlay)); }
+		function gateActive() { return window.CloudSave && CloudSave.enabled && !isLocalPlay(); }
+		function isSignedIn() { return !!(window.CloudSave && CloudSave.user); }
+
+		function enforceGate(user) {
+			if (gateActive() && !user) {
+				authGateLocked = true;
+				document.getElementById('authClose').style.display = 'none';
+				document.getElementById('authSub').textContent = 'You need an account to play. Sign in or create one to continue.';
+				authOverlay.classList.add('open');
+				document.body.classList.add('auth-locked');
+			} else {
+				const wasLocked = authGateLocked;
+				authGateLocked = false;
+				document.getElementById('authClose').style.display = '';
+				document.body.classList.remove('auth-locked');
+				if (wasLocked) authOverlay.classList.remove('open');
+			}
+		}
+
+		// Returns true if allowed to proceed; otherwise opens the sign-in gate.
+		function requireAuth() {
+			if (gateActive() && !isSignedIn()) { enforceGate(null); return false; }
+			return true;
+		}
+
+		function refreshAuthView() {
+			const u = window.CloudSave && CloudSave.user;
+			const form = document.getElementById('authForm');
+			const signed = document.getElementById('authSignedIn');
+			if (u) {
+				accountBtn.classList.add('signed-in');
+				accountLabel.textContent = CloudSave.displayName;
+				form.style.display = 'none';
+				signed.style.display = 'block';
+				document.getElementById('authWho').textContent = u.email || CloudSave.displayName;
+			} else {
+				accountBtn.classList.remove('signed-in');
+				accountLabel.textContent = isLocalPlay() ? 'Local' : 'Sign In';
+				form.style.display = 'block';
+				signed.style.display = 'none';
+				if (isLocalPlay() && !authGateLocked) {
+					document.getElementById('authSub').textContent = 'Playing locally — progress is saved on this computer. Sign in anytime to sync to the cloud.';
+				}
+			}
+			enforceGate(u);
+		}
+
+		accountBtn.addEventListener('click', () => {
+			if (window.CloudSave && !CloudSave.enabled && !CloudSave.user) {
+				setAuthMode(false);
+				document.getElementById('authMsg').className = 'mb-msg err';
+				document.getElementById('authMsg').textContent = 'Online accounts not set up yet — add your Supabase keys in supabase-config.js.';
+			}
+			refreshAuthView();
+			authOverlay.classList.add('open');
+		});
+		document.getElementById('authClose').addEventListener('click', () => { if (!authGateLocked) authOverlay.classList.remove('open'); });
+		authOverlay.addEventListener('click', e => { if (e.target === authOverlay && !authGateLocked) authOverlay.classList.remove('open'); });
+		document.getElementById('authToggle').addEventListener('click', () => setAuthMode(!authIsSignup));
+
+		document.getElementById('authSubmit').addEventListener('click', async () => {
+			const email = document.getElementById('authEmail').value.trim();
+			const pass = document.getElementById('authPass').value;
+			const msg = document.getElementById('authMsg');
+			const btn = document.getElementById('authSubmit');
+			if (!email || !pass) { msg.className = 'mb-msg err'; msg.textContent = 'Enter your email and password.'; return; }
+			btn.disabled = true;
+			msg.className = 'mb-msg'; msg.textContent = 'Please wait…';
+			try {
+				if (authIsSignup) {
+					const r = await CloudSave.signUp(email, pass);
+					if (r.session) {
+						msg.className = 'mb-msg ok';
+						msg.textContent = 'Welcome! Your account is ready.';
+						setTimeout(() => authOverlay.classList.remove('open'), 600);
+					} else {
+						setAuthMode(false);
+						msg.className = 'mb-msg ok';
+						msg.textContent = 'Account created! We sent a verification email to ' + email + '. Check your inbox (and spam folder), confirm your email, then sign in.';
+					}
+				} else {
+					await CloudSave.signIn(email, pass);
+					msg.className = 'mb-msg ok'; msg.textContent = 'Signed in — progress synced.';
+					setTimeout(() => authOverlay.classList.remove('open'), 600);
+				}
+			} catch (err) {
+				msg.className = 'mb-msg err';
+				msg.textContent = (err && err.message) ? err.message : 'Something went wrong.';
+			} finally { btn.disabled = false; refreshAuthView(); }
+		});
+
+		document.getElementById('authSignOut').addEventListener('click', async () => {
+			await CloudSave.signOut();
+			refreshAuthView();
+		});
+
+		if (window.CloudSave) CloudSave.onAuthChange(refreshAuthView);
+		setAuthMode(false);
+
+		/* ============ PvP POPUP ============ */
+		const pvpOverlay = document.getElementById('pvpOverlay');
+		let pvpSearch = null; // active matchmaking handle
+
+		function pvpReset() {
+			if (pvpSearch) { try { pvpSearch.cancel(); } catch (e) {} pvpSearch = null; }
+			document.getElementById('pvpChoice').style.display = 'flex';
+			document.getElementById('pvpJoinForm').style.display = 'none';
+			document.getElementById('pvpQueue').style.display = 'none';
+			document.getElementById('pvpCodeWrap').style.display = 'none';
+			document.getElementById('pvpRoom').style.display = 'none';
+			document.getElementById('pvpBack').style.display = 'none';
+			document.getElementById('pvpMsg').textContent = '';
+		}
+		function openPvP() {
+			if (!requireAuth()) return;
+			pvpReset();
+			const msg = document.getElementById('pvpMsg');
+			if (!window.PvPNet || !PvPNet.enabled()) {
+				msg.className = 'mb-msg err';
+				msg.textContent = 'Online PvP needs setup — add your Supabase keys in supabase-config.js.';
+			}
+			pvpOverlay.classList.add('open');
+		}
+		/* the match page for one player: slot, player count and mode come from PvPNet (up to 4 fighters) */
+		function goToMatch(matchId, info) {
+			if (typeof info === 'string') info = { slot: info === 'right' ? 1 : 0, n: 2, mode: 'duel' };      // an older handler
+			window.location.href = PvPNet.matchUrl ? PvPNet.matchUrl(matchId, info) : ('pages/dungeon.html?mode=colosseum&match=' + encodeURIComponent(matchId) + '&side=' + (info.slot === 0 ? 'left' : 'right'));
+		}
+		function showQueue(label, codeToShow) {
+			document.getElementById('pvpChoice').style.display = 'none';
+			document.getElementById('pvpJoinForm').style.display = 'none';
+			document.getElementById('pvpQueue').style.display = 'block';
+			document.getElementById('pvpRoom').style.display = 'none';
+			document.querySelector('#pvpQueue .pvp-spinner').style.display = '';
+			document.getElementById('pvpQueueStatus').textContent = label;
+			document.getElementById('pvpBack').style.display = 'block';
+			const cw = document.getElementById('pvpCodeWrap');
+			if (codeToShow) { cw.style.display = 'block'; document.getElementById('pvpCodeDisplay').textContent = codeToShow; }
+			else cw.style.display = 'none';
+		}
+		const matchHandlers = () => ({
+			onStatus: s => { document.getElementById('pvpQueueStatus').textContent = s; },
+			onMatched: (matchId, info) => goToMatch(matchId, info),
+		});
+		const myName = () => (window.CloudSave && CloudSave.displayName) || 'Mage';
+
+		/* ---------- a private room: seats for four, the host picks the mode and starts ---------- */
+		const SEAT_COLORS = ['#4488ff', '#ff4455', '#44dd66', '#ffcc33'];      // slot 0..3: blue, red, green, yellow (as in the arena)
+		const MODE_HINT = { duel: '1v1 needs exactly two players.', ffa: 'Free-for-all: 2 to 4 players, everyone against everyone.', teams: '2v2 needs four players: seats 1 + 3 against 2 + 4.' };
+		let roomMode = 'ffa', roomIsHost = false, lastRoster = null;
+		function renderRoom(seats, hostId, me) {
+			lastRoster = [ seats, hostId, me ];
+			document.getElementById('pvpRoom').style.display = 'block';
+			document.querySelector('#pvpQueue .pvp-spinner').style.display = 'none';
+			roomIsHost = hostId === me;
+			const n = seats.length;
+			if (roomIsHost) {
+				// a sensible default for the number in the room
+				if (roomMode === 'duel' && n !== 2) roomMode = n === 4 ? 'teams' : 'ffa';
+				if (roomMode === 'teams' && n !== 4) roomMode = n === 2 ? 'duel' : 'ffa';
+			}
+			const box = document.getElementById('pvpSeats');
+			box.innerHTML = '';
+			for (let i = 0; i < 4; i++) {
+				const p = seats[i], d = document.createElement('div');
+				d.className = 'pvp-seat' + (p ? '' : ' empty');
+				const team = roomMode === 'teams' ? (i % 2 === 0 ? 'Team Azure' : 'Team Crimson') : '';
+				d.innerHTML = '<i style="background:' + SEAT_COLORS[i] + '"></i>' + (p ? (p.name || 'Mage') + (p.id === me ? ' (you)' : '') : 'Open seat') +
+					'<small>' + (i === 0 && p ? 'Host' : 'Seat ' + (i + 1)) + (team ? ' · ' + team : '') + '</small>';
+				box.appendChild(d);
+			}
+			const modes = document.getElementById('pvpModes');
+			modes.style.display = roomIsHost ? 'flex' : 'none';
+			modes.querySelectorAll('.pvp-mode').forEach(b => {
+				const m = b.dataset.mode;
+				b.classList.toggle('on', m === roomMode);
+				b.disabled = (m === 'duel' && n !== 2) || (m === 'teams' && n !== 4);
+			});
+			const start = document.getElementById('pvpStart');
+			start.style.display = roomIsHost ? 'inline-block' : 'none';
+			start.disabled = n < 2;
+			document.getElementById('pvpModeHint').textContent = roomIsHost ? (n < 2 ? 'Waiting for at least one more player…' : MODE_HINT[roomMode]) : 'Waiting for the host to start…';
+			document.getElementById('pvpQueueStatus').textContent = n + ' / 4 in the room';
+		}
+		function openPrivateRoom(code, isNew) {
+			showQueue(isNew ? 'Room created' : 'Joining room ' + code + '…', code);
+			pvpSearch = PvPNet.openRoom(code, Object.assign({ name: myName(), onRoster: renderRoom }, matchHandlers()));
+		}
+		document.querySelectorAll('#pvpModes .pvp-mode').forEach(b => b.addEventListener('click', () => {
+			if (b.disabled) return;
+			roomMode = b.dataset.mode;
+			if (lastRoster) renderRoom.apply(null, lastRoster);
+		}));
+		document.getElementById('pvpStart').addEventListener('click', () => {
+			if (!pvpSearch || !pvpSearch.start) return;
+			const err = pvpSearch.start(roomMode);
+			if (err) { document.getElementById('pvpMsg').className = 'mb-msg err'; document.getElementById('pvpMsg').textContent = err; }
+		});
+
+		document.getElementById('pvpPractice').addEventListener('click', () => { window.location.href = 'pages/dungeon.html?mode=colosseum'; });
+		const casual = (mode, label) => () => {
+			if (!PvPNet.enabled()) return;
+			showQueue(label);
+			pvpSearch = (PvPNet.findQueue ? PvPNet.findQueue(Object.assign({ name: myName(), mode }, matchHandlers())) : PvPNet.findCasual(Object.assign({ name: myName() }, matchHandlers())));
+		};
+		document.getElementById('pvpCasual').addEventListener('click', casual('duel', 'Searching for an opponent…'));
+		document.getElementById('pvpCasualFfa').addEventListener('click', casual('ffa', 'Searching for players (free-for-all)…'));
+		document.getElementById('pvpCasualTeams').addEventListener('click', casual('teams', 'Searching for three more players (2v2)…'));
+		document.getElementById('pvpPrivateCreate').addEventListener('click', () => {
+			if (!PvPNet.enabled()) return;
+			openPrivateRoom(PvPNet.createPrivateCode(), true);
+		});
+		document.getElementById('pvpPrivateJoin').addEventListener('click', () => {
+			document.getElementById('pvpChoice').style.display = 'none';
+			document.getElementById('pvpJoinForm').style.display = 'block';
+			document.getElementById('pvpBack').style.display = 'block';
+		});
+		document.getElementById('pvpJoinGo').addEventListener('click', () => {
+			const code = document.getElementById('pvpCodeInput').value.trim().toUpperCase();
+			if (code.length < 3) { document.getElementById('pvpMsg').className = 'mb-msg err'; document.getElementById('pvpMsg').textContent = 'Enter a valid code.'; return; }
+			openPrivateRoom(code, false);
+		});
+		document.getElementById('pvpBack').addEventListener('click', pvpReset);
+		document.getElementById('pvpClose').addEventListener('click', () => { pvpReset(); pvpOverlay.classList.remove('open'); });
+		pvpOverlay.addEventListener('click', e => { if (e.target === pvpOverlay) { pvpReset(); pvpOverlay.classList.remove('open'); } });
+
+		/* --- Settings --- */
+		const settingsBtn = document.getElementById('settingsBtn');
+		const settingsOverlay = document.getElementById('settingsOverlay');
+		const testModeToggle = document.getElementById('testModeToggle');
+
+		// Load saved test mode state
+		testModeToggle.checked = localStorage.getItem('magicBattle_testMode') === 'true';
+
+		settingsBtn.addEventListener('click', () => settingsOverlay.classList.add('open'));
+		document.getElementById('settingsClose').addEventListener('click', () => settingsOverlay.classList.remove('open'));
+		settingsOverlay.addEventListener('click', e => { if(e.target === settingsOverlay) settingsOverlay.classList.remove('open'); });
+
+		testModeToggle.addEventListener('change', () => {
+			localStorage.setItem('magicBattle_testMode', testModeToggle.checked);
+		});
+
+		/* ---- Spell Slot Keybinds ---- */
+		(function(){
+			const SLOT_LABELS = ['Spell 1','Spell 2','Spell 3','Spell 4','Spell 5'];      // the five spells of the active loadout (innate, or the magic item in hand)
+			const DEFAULT_KEYS = ['1','2','3','4','5'];
+			// shared with the inventory and the game (js/core/keybinds.js); each bind saves as soon as you press the key
+			const KB = window.SlotKeybinds;
+			const readBinds = () => { const m = KB ? KB.get() : {}; const out = {}; for(const i in m) out[i] = KB.label(m[i]); return out; };
+			let savedKeybinds = readBinds();
+
+			const grid = document.getElementById('keybindGrid');
+			const inputs = [];
+			for(let i = 0; i < SLOT_LABELS.length; i++){
+				const row = document.createElement('div');
+				row.style.cssText = 'display:flex;align-items:center;gap:6px;';
+
+				const lbl = document.createElement('span');
+				lbl.style.cssText = 'font-size:11px;color:var(--muted);flex:1;white-space:nowrap;';
+				lbl.textContent = SLOT_LABELS[i] + ' (' + DEFAULT_KEYS[i] + '):';
+
+				const inp = document.createElement('input');
+				inp.type = 'text';
+				inp.maxLength = 12;
+				inp.readOnly = true;
+				inp.placeholder = '—';
+				inp.value = savedKeybinds[i] || '';
+				inp.style.cssText = 'width:36px;text-align:center;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.25);border-radius:5px;color:#fff;padding:3px 5px;font-size:13px;cursor:pointer;';
+				inp.title = 'Click then press a key';
+				inp.addEventListener('focus', function(){ this.style.borderColor='#6c5ce7'; this.value=''; });
+				inp.addEventListener('blur',  function(){ this.style.borderColor='rgba(255,255,255,0.25)'; if(!this.value) this.value = savedKeybinds[i] || ''; });
+				inp.addEventListener('keydown', function(e){
+					e.preventDefault();
+					if(e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+					if(e.key === 'Escape' || e.key === 'Backspace' || e.key === 'Delete'){ if(KB) KB.set(i, ''); savedKeybinds = readBinds(); refreshAll(); this.blur(); return; }
+					const res = KB ? KB.set(i, e.key) : { ok: false, reason: 'Keybinds are not available' };
+					if(!res.ok){ this.value = ''; this.placeholder = '✕'; this.title = res.reason; kbNote(res.reason); return; }
+					savedKeybinds = readBinds();
+					refreshAll();
+					kbNote(res.moved != null ? 'Moved "' + KB.label(e.key) + '" from ' + SLOT_LABELS[res.moved] : 'Saved');
+					this.blur();
+				});
+
+				inputs.push(inp);
+				row.appendChild(lbl);
+				row.appendChild(inp);
+				grid.appendChild(row);
+			}
+
+			function refreshAll(){ for(let k = 0; k < inputs.length; k++){ if(document.activeElement !== inputs[k]) inputs[k].value = savedKeybinds[k] || ''; inputs[k].placeholder = '—'; } }
+			function kbNote(text){
+				const b = document.getElementById('saveKeybindsBtn');
+				b.textContent = text;
+				clearTimeout(kbNote._t);
+				kbNote._t = setTimeout(() => { b.textContent = 'Clear All Keybinds'; }, 1800);
+			}
+			// binds save as you set them; the button now clears them all
+			const clearBtn = document.getElementById('saveKeybindsBtn');
+			clearBtn.textContent = 'Clear All Keybinds';
+			clearBtn.addEventListener('click', () => {
+				if(KB) for(let k = 0; k < 10; k++) KB.set(k, '');      // also clears binds left on the old slots 6–10
+				savedKeybinds = readBinds();
+				refreshAll();
+				kbNote('Cleared');
+			});
+			// a cloud save that arrives after the page opens (signed in on the website) shows up here too
+			addEventListener('storage', ev => { if(ev.key === 'magicBattle_slotKeybinds'){ savedKeybinds = readBinds(); refreshAll(); } });
+			setTimeout(() => { savedKeybinds = readBinds(); refreshAll(); }, 2500);
+		})();
+
+		/* Ordered questline definitions: key, max quests, display name, quest titles */
+		const QUESTLINES = [
+			{ key:'magicBattle_tutorialQuests', max:10, name:'Tutorial', titles:[
+				'Speak to Archmage Thalen','Learn to Move','Return to Thalen — Spells','Cast Your First Spell',
+				'Return to Thalen — Inventory','Talk to Instructor Mira','Destroy the Training Dummies',
+				'Meet Captain Varn','Defeat 5 Slimes','Report to Archmage Thalen'] },
+			{ key:'magicBattle_cityQuests', max:10, name:'EmberFall City', titles:[
+				'Welcome to EmberFall','Visit the Spell Market','Return to Thalen — New Power','Meet Captain Dorn',
+				'Arena Training','Report to Dorn & Thalen','The Clock Tower Mystery',
+				'Report to Thalen — The Inscription','The Outer Forest Gate','Ready for the Wildes'] },
+			{ key:'magicBattle_sylvarisQuests', max:19, name:'Sylvaris Wildes', titles:[
+				'Welcome to the Wildes','Forest Patrol','Spore Problem','Scout Report','Wisp Hunting',
+				'Wraith Mist','Vine Infestation','Underground Passage','Cave Crawlers','Bat Swarm',
+				'Spider Nest','Elder Treant','Herbalist\'s Request','Ascending the Giant Tree',
+				'Wind Sylph Gauntlet','Storm Raptor','Watcher\'s Vigil','Thorough Extermination','The Wildes Are Tamed'] },
+			{ key:'magicBattle_observatoryQuests', max:3, name:'Observatory', titles:[
+				'Meet Professor Ignis','Inspect CinderWatch','Report CinderWatch Findings'] },
+			{ key:'magicBattle_graveyardQuests', max:8, name:'Dragon Graveyard', titles:[
+				'Explore the Dragon Graveyard','Defeat the Frost Hatchling','Report to Archmage Thalen',
+				'Investigate the Frozen Caverns','Report to Archmage Thalen','Speak with Elder Maris',
+				'Conquer the Iron Forge','Return to Elder Maris'] },
+			{ key:'magicBattle_deepRootQuests', max:8, name:'Deep Root Prophecy', titles:[
+				'The Archmage\'s Prophecy','Return to the Wildes','Enter the Corruption','Face the Darkness',
+				'Report to the Archmage','Seek Captain Dorn','Prove Your Worth','The Deep Root Horror'] },
+			{ key:'magicBattle_stormIslandsQuest', max:11, name:'Storm Islands', titles:[
+				'Meet Marek the Fisherman','Investigate the Volcano','Defeat Pyraxis','Return to Marek',
+				'The Leviathan Stirs','The Temple of the Deep','Explore the Sea Temple','Find the Leviathan Door',
+				'The Door is Open','Escape the Temple','The Leviathan Awakens'] },
+			{ key:'magicBattle_oldSocietyQuests', max:3, name:'Recovering the Old Society', titles:[
+				'Speak with Elder Maris','Journey to the Black Sands','Explore the Ancient Pyramid'] },
+		];
+
+		function getQuestIndex(key){ try { const s = JSON.parse(localStorage.getItem(key)); return s ? (s.questIndex||0) : 0; } catch(e){ return 0; } }
+		function setQuestIndex(key, idx){ let s; try { s = JSON.parse(localStorage.getItem(key)); } catch(e){} if(!s) s = {questIndex:0,flags:{}}; s.questIndex = idx; localStorage.setItem(key, JSON.stringify(s)); }
+
+		const QUEST_XP = {
+			'magicBattle_tutorialQuests': 5,
+			'magicBattle_cityQuests': 8,
+			'magicBattle_sylvarisQuests': 12,
+			'magicBattle_observatoryQuests': 15,
+			'magicBattle_graveyardQuests': 18,
+			'magicBattle_deepRootQuests': 20,
+			'magicBattle_stormIslandsQuest': 75,
+			'magicBattle_oldSocietyQuests': 30,
+		};
+		const RANK_THRESHOLDS = [0, 50, 200, 600, 1500, 4000];
+		const RANK_NAMES = ['Novice', 'Apprentice', 'Adept', 'Mage', 'Archmage', 'Grand Sorcerer'];
+
+		function computeAndSyncQuestXp(){
+			let total = 0;
+			for(const ql of QUESTLINES){
+				const idx = getQuestIndex(ql.key);
+				total += idx * (QUEST_XP[ql.key] || 10);
+			}
+			let pd;
+			try { pd = JSON.parse(localStorage.getItem('magicBattle_playerData')); } catch(e){}
+			if(!pd) pd = { xp:0, mageRank:0 };
+			pd.xp = total;
+			let newRank = 0;
+			for(let i = RANK_THRESHOLDS.length - 1; i >= 0; i--){
+				if(total >= RANK_THRESHOLDS[i]){ newRank = i; break; }
+			}
+			pd.mageRank = newRank;
+			localStorage.setItem('magicBattle_playerData', JSON.stringify(pd));
+			return { xp: total, rank: newRank, rankName: RANK_NAMES[newRank] };
+		}
+
+		/* Find which questline & quest we're currently on (first incomplete one) */
+		function findCurrentPosition(){
+			for(let i = 0; i < QUESTLINES.length; i++){
+				const ql = QUESTLINES[i];
+				const idx = getQuestIndex(ql.key);
+				if(idx < ql.max) return { lineIdx: i, questIdx: idx };
+			}
+			return null; // all complete
+		}
+
+		document.getElementById('advanceQuestBtn').addEventListener('click', () => {
+			const pos = findCurrentPosition();
+			if(!pos){ alert('All quests are already complete!'); return; }
+			const ql = QUESTLINES[pos.lineIdx];
+			const newIdx = pos.questIdx + 1;
+			setQuestIndex(ql.key, newIdx);
+			// Sync stage keys for graveyard/deep root
+			if(ql.key === 'magicBattle_graveyardQuests'){
+				const gStage = parseInt(localStorage.getItem('magicBattle_graveyardStage')||'0');
+				if(gStage < newIdx) localStorage.setItem('magicBattle_graveyardStage', String(newIdx));
+			}
+			if(ql.key === 'magicBattle_deepRootQuests'){
+				const drStage = parseInt(localStorage.getItem('magicBattle_deepRootStage')||'0');
+				const mapped = newIdx <= 2 ? newIdx : newIdx + 1; // reverse the sync collapse
+				if(drStage < mapped) localStorage.setItem('magicBattle_deepRootStage', String(mapped));
+			}
+			const stats = computeAndSyncQuestXp();
+			if(newIdx >= ql.max){
+				const next = pos.lineIdx + 1 < QUESTLINES.length ? QUESTLINES[pos.lineIdx + 1] : null;
+				alert('Completed: ' + ql.name + ' — "' + ql.titles[pos.questIdx] + '"' + (next ? '\nNext questline: ' + next.name : '\nAll questlines complete!') + '\nXP: ' + stats.xp + ' | Rank: ' + stats.rankName);
+			} else {
+				alert('⏩ ' + ql.name + ' — Quest ' + (newIdx) + '/' + ql.max + '\nCompleted: "' + ql.titles[pos.questIdx] + '"\nNow on: "' + ql.titles[newIdx] + '"\nXP: ' + stats.xp + ' | Rank: ' + stats.rankName);
+			}
+		});
+
+		document.getElementById('rewindQuestBtn').addEventListener('click', () => {
+			// Find the last questline that has progress
+			let found = null;
+			for(let i = QUESTLINES.length - 1; i >= 0; i--){
+				const idx = getQuestIndex(QUESTLINES[i].key);
+				if(idx > 0){ found = { lineIdx: i, questIdx: idx }; break; }
+			}
+			if(!found){ alert('No quest progress to rewind.'); return; }
+			const ql = QUESTLINES[found.lineIdx];
+			const newIdx = found.questIdx - 1;
+			setQuestIndex(ql.key, newIdx);
+			// Sync stage keys for graveyard/deep root
+			if(ql.key === 'magicBattle_graveyardQuests'){
+				localStorage.setItem('magicBattle_graveyardStage', String(Math.max(0, newIdx)));
+			}
+			if(ql.key === 'magicBattle_deepRootQuests'){
+				const mapped = newIdx <= 2 ? newIdx : newIdx + 1;
+				localStorage.setItem('magicBattle_deepRootStage', String(mapped));
+			}
+			const stats = computeAndSyncQuestXp();
+			alert('⏪ ' + ql.name + ' — Quest ' + (newIdx + 1) + '/' + ql.max + '\nRewound to: "' + ql.titles[newIdx] + '"\nXP: ' + stats.xp + ' | Rank: ' + stats.rankName);
+		});
+
+		document.getElementById('rewindSideQuestsBtn').addEventListener('click', () => {
+			// Storm Islands quest (stage-based) — only side quest
+			try {
+				const siData = JSON.parse(localStorage.getItem('magicBattle_stormIslandsQuest') || '{}');
+				const siStage = siData.stage || 0;
+				if(siStage > 0){
+					siData.stage = siStage - 1;
+					localStorage.setItem('magicBattle_stormIslandsQuest', JSON.stringify(siData));
+					alert('⏪ Rewound Storm Islands: stage ' + siStage + ' → ' + (siStage - 1));
+				} else {
+					alert('No side quest progress to rewind.');
+				}
+			} catch(e){ alert('No side quest progress to rewind.'); }
+		});
+
+		document.getElementById('resetQuestsBtn').addEventListener('click', () => {
+			if(confirm('Are you sure you want to reset all quest and story progress? This cannot be undone.')){
+				localStorage.removeItem('magicBattle_tutorialQuests');
+				localStorage.removeItem('magicBattle_cityQuests');
+				localStorage.removeItem('magicBattle_sylvarisQuests');
+				localStorage.removeItem('magicBattle_observatoryQuests');
+				localStorage.removeItem('magicBattle_graveyardQuests');
+				localStorage.removeItem('magicBattle_cinderStage');
+				localStorage.removeItem('magicBattle_graveyardStage');
+				localStorage.removeItem('magicBattle_deepRootQuests');
+				localStorage.removeItem('magicBattle_deepRootStage');
+				// Reset XP and rank
+				const stats = computeAndSyncQuestXp();
+				alert('Quest progress has been reset.\nXP: ' + stats.xp + ' | Rank: ' + stats.rankName);
+			}
+		});
+
+		document.getElementById('resetAllProgressBtn').addEventListener('click', () => {
+			if(!confirm('This will permanently delete ALL progress: items, spells, equipment, XP, quests, and story. This cannot be undone. Are you absolutely sure?')) return;
+			const keys = Object.keys(localStorage).filter(k => k.startsWith('magicBattle_'));
+			keys.forEach(k => localStorage.removeItem(k));
+			settingsOverlay.classList.remove('open');
+			alert('All progress has been reset. Refresh the page to start fresh.');
+		});
+
+		document.getElementById('unlockBestiaryBtn').addEventListener('click', () => {
+			const ids = ['imp','flameSerpent','emberMage','magmaGolem','fireSprite','cinderBeetle','furnaceLeech','ashRevenant','magmaHarvester','fireDragon','frostWraith','iceArcher','snowBeast','cryoMage','glacierSentinel','frostMantis','glacierEel','crystalScarab','snowboundMimic','frostColossus','rockGolem','vineCrawler','caveSpider','crystalMage','mudElemental','earthColossus','verdantColossus','ironSentinel','forgeDrone','slagBrute','ironColossus','thornWolf','sporeFungus','mossWraith','willowWisp','glowBeetle','stalactiteBat','skyVine','windSylph','elderTreant','stormRaptor','barkbackBeetle','pollenMoth','rootParasite','jungleChameleon','deepRootHorror','darkVineCrawler','darkThornWolf','darkMossWraith','boneWraith','babyDragon','flameSalamander','magmaImp','fireColossus','abyssalGuardian','coralSentinel','depthSerpent','sandWraith','tombGuardian','desertSerpent','mummyWarrior','scarabSwarm','sandstormDjinn','seraphel','voidArbiter','infernalKitten','zenith'];
+			let data = {};
+			try { data = JSON.parse(localStorage.getItem('magicBattle_bestiary') || '{}') || {}; } catch(e){ data = {}; }
+			let added = 0;
+			for(const id of ids){
+				if(!data[id]) added++;
+				data[id] = Math.max(data[id] || 0, 1);
+			}
+			localStorage.setItem('magicBattle_bestiary', JSON.stringify(data));
+			// every tier (Base / Alpha / Elder / Tyrant) counts as seen too, so the bestiary's tier tabs all open
+			let seen = {}; try { seen = JSON.parse(localStorage.getItem('magicBattle_bestiarySeen') || '{}') || {}; } catch(e){ seen = {}; }
+			for(const id of ids) seen[id] = { 0: 1, 1: 1, 2: 1, 3: 1 };
+			['frostboundKnight', 'magmaWarden', 'stormRaptor', 'elderTreant'].forEach(id => { data[id] = Math.max(data[id] || 0, 1); seen[id] = { 0: 1, 1: 1, 2: 1, 3: 1 }; });
+			localStorage.setItem('magicBattle_bestiary', JSON.stringify(data));
+			localStorage.setItem('magicBattle_bestiarySeen', JSON.stringify(seen));
+			alert(added ? ('Unlocked '+added+' new bestiary entries and every tier. All necro summons are now available.') : 'Every enemy was already unlocked (every tier is now unlocked too).');
+		});
+
+		/* ============ WORLD MAP ============ */
+		const MAP_LOCATIONS = {
+			storm_islands: {
+				name: 'Storm Islands',
+				icon: '',
+				desc: 'A chain of tropical islands beneath darkening skies. A dormant volcano rumbles on the far island, and a fisherman speaks of ancient sea legends.',
+				subLocations: [
+					{ name: 'Enter Storm Islands', icon: '', label: 'Explore the islands & volcano', url: 'pages/dungeon.html?mode=stormislands' },
+				],
+			},
+			emberfall: {
+				name: 'EmberFall',
+				icon: '',
+				desc: 'The walled frontier city where mages train and traders gather, with roads running west, north and into the frozen frontier.',
+				isDungeon: false,
+				subLocations: [
+					{ name: 'EmberFall City', icon: '', label: 'Explore the city', url: 'pages/dungeon.html?mode=city' },
+				],
+			},
+			sylvaris_wildes: {
+				name: 'Sylvaris Wildes',
+				icon: '',
+				desc: 'An ancient forest teeming with wild magic and forgotten creatures. Venture into underground caves and climb the Giant Tree.',
+				subLocations: [
+					{ name: 'Enter the Wildes', icon: '', label: 'Explore the forest, caves & tree', url: 'pages/dungeon.html?mode=sylvaris' },
+				],
+			},
+			volcano_observatory: {
+				name: 'Volcano Observatory',
+				icon: '',
+				desc: 'A towering stone outpost perched on the volcanic ridge between EmberFall and CinderWatch. A lone scholar studies the fires below.',
+				subLocations: [
+					{ name: 'Enter Observatory', icon: '', label: 'Visit the stone tower', url: 'pages/dungeon.html?mode=observatory' },
+				],
+			},
+			cinderwatch: {
+				name: 'CinderWatch',
+				icon: '',
+				desc: 'A smoldering fortress built over volcanic vents. Fight through fire-themed enemies and face the Inferno Dragon boss.',
+				isDungeon: true,
+				dungeonType: 'fire',
+			},
+			ironforge: {
+				name: 'Iron Forge',
+				icon: '',
+				desc: 'An ancient forge buried deep underground. This dungeon is closed.',
+				isDungeon: true,
+				dungeonType: 'iron',
+				available: false,
+				crossedOut: true,
+			},
+			ironridge: {
+				name: 'The Living Wilds',
+				icon: '',
+				desc: 'Enter a vertical underground ecosystem of ancient ruins, reactive roots, predators, hidden paths, living puzzles, and the Verdant Colossus.',
+				isDungeon: true,
+				dungeonType: 'earth',
+			},
+			aurorafall: {
+				name: 'Aurorafall',
+				icon: '',
+				desc: 'Frozen caverns beneath shimmering northern lights. Face frost wraiths, cryo mages, and the Frost Colossus.',
+				isDungeon: true,
+				dungeonType: 'ice',
+			},
+			dragon_graveyard: {
+				name: 'Dragon Graveyard',
+				icon: '',
+				desc: 'A desolate mountain plateau littered with the bones of ancient dragons. Dark wraiths haunt the slopes, and a mysterious dragon stone pulses with frozen energy at the summit.',
+				subLocations: [
+					{ name: 'Enter Graveyard', icon: '', label: 'Climb the mountain of ancient bones', url: 'pages/dungeon.html?mode=dragongraveyard' },
+				],
+			},
+			black_sands: {
+				name: 'Black Sands Desert',
+				icon: '',
+				desc: 'A vast expanse of dark golden sand stretching to the horizon. Jagged black rocks jut from the dunes like broken teeth, and deep within the wastes lies a mysterious shrine of obsidian stone covered in ancient writings.',
+				subLocations: [
+					{ name: 'Enter Desert', icon: '', label: 'Explore the black sands', url: 'pages/dungeon.html?mode=blacksands' },
+				],
+			},
+			arcane_ruins: {
+				name: 'Ruins of the Arcane Council',
+				icon: '',
+				desc: 'The shattered remains of the Arcane Council\'s castle, where Archmage Thaelan sealed the Void Arbiter long ago. Black stone and purple cracks scar the landscape. A portal to the void pulses deep within.',
+				subLocations: [
+					{ name: 'Enter Ruins', icon: '', label: 'Explore the ancient ruins', url: 'pages/dungeon.html?mode=arcaneruins' },
+				],
+			},
+		};
+
+		const worldMapOverlay = document.getElementById('worldMapOverlay');
+		const locPopup = document.getElementById('locPopup');
+		let selectedLocKey = null;
+		let selectedDifficulty = 'normal';
+
+		// Apply locked visual state (Iron Forge stays closed via MAP_LOCATIONS.available)
+		document.querySelectorAll('.map-location').forEach(el => {
+			const loc = MAP_LOCATIONS[el.dataset.loc];
+			if(loc && loc.available === false){
+				el.classList.add('locked');
+				if(loc.crossedOut) el.classList.add('crossed');
+				if(!el.querySelector('.map-locked-tag')){
+					const tag = document.createElement('div');
+					tag.className = 'map-locked-tag';
+					tag.textContent = loc.crossedOut ? 'Closed' : 'Locked';
+					el.appendChild(tag);
+				}
+			}
+		});
+
+		function openWorldMap() {
+			worldMapOverlay.classList.add('open');
+			WorldMapVoronoi.resize();
+		}
+		function closeWorldMap() {
+			worldMapOverlay.classList.remove('open');
+		}
+
+		document.getElementById('worldMapClose').addEventListener('click', closeWorldMap);
+		worldMapOverlay.addEventListener('click', e => {
+			if (e.target === worldMapOverlay) closeWorldMap();
+		});
+
+		function showLocationPopup(key) {
+			const loc = MAP_LOCATIONS[key];
+			if (!loc) return;
+			if (loc.available === false) {
+				selectedLocKey = null;
+				document.getElementById('locTitle').textContent = loc.icon + ' ' + loc.name;
+				document.getElementById('locTitle').style.textDecoration = loc.crossedOut ? 'line-through' : '';
+				document.getElementById('locDesc').textContent = loc.crossedOut
+					? loc.desc
+					: loc.desc + '\n\nThis region is not yet available.';
+				document.getElementById('locDiffBtns').style.display = 'none';
+				document.getElementById('locSubBtns').style.display = 'none';
+				document.getElementById('locTravelBtn').textContent = loc.crossedOut ? 'Closed' : 'Locked';
+				document.getElementById('locTravelBtn').disabled = true;
+				locPopup.classList.add('open');
+				return;
+			}
+			document.getElementById('locTravelBtn').disabled = false;
+			selectedLocKey = key;
+			selectedDifficulty = 'normal';
+
+			document.getElementById('locTitle').textContent = loc.icon + ' ' + loc.name;
+			document.getElementById('locTitle').style.textDecoration = '';
+			document.getElementById('locDesc').textContent = loc.desc;
+
+			const diffWrap = document.getElementById('locDiffBtns');
+			const subWrap = document.getElementById('locSubBtns');
+
+			if (loc.subLocations) {
+				diffWrap.style.display = 'none';
+				subWrap.style.display = 'flex';
+				subWrap.innerHTML = loc.subLocations.map(sub =>
+					`<button class="sub-loc-btn" data-url="${sub.url}">
+						<span class="sub-icon">${sub.icon}</span>
+						${sub.name}
+						<span class="sub-label">${sub.label}</span>
+					</button>`
+				).join('');
+				subWrap.querySelectorAll('.sub-loc-btn').forEach(btn => {
+					btn.addEventListener('click', () => {
+						window.location.href = btn.dataset.url;
+					});
+				});
+				document.getElementById('locTravelBtn').style.display = 'none';
+			} else if (loc.isDungeon) {
+				subWrap.style.display = 'none';
+				document.getElementById('locTravelBtn').style.display = '';
+				diffWrap.style.display = 'flex';
+				diffWrap.innerHTML = [
+					{id:'easy',label:'Easy'},
+					{id:'normal',label:'Medium'},
+					{id:'hard',label:'Hard'},
+					{id:'nightmare',label:'Nightmare'},
+				].map(d =>
+					`<button class="diff-btn ${d.id}${d.id==='normal'?' selected':''}" data-diff="${d.id}">${d.label}</button>`
+				).join('');
+				diffWrap.querySelectorAll('.diff-btn').forEach(btn => {
+					btn.addEventListener('click', () => {
+						selectedDifficulty = btn.dataset.diff;
+						diffWrap.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+						btn.classList.add('selected');
+					});
+				});
+				document.getElementById('locTravelBtn').textContent = 'Enter Dungeon';
+			} else {
+				diffWrap.style.display = 'none';
+				subWrap.style.display = 'none';
+				document.getElementById('locTravelBtn').style.display = '';
+				document.getElementById('locTravelBtn').textContent = 'Travel';
+			}
+
+			locPopup.classList.add('open');
+		}
+
+		// Travel button
+		document.getElementById('locTravelBtn').addEventListener('click', () => {
+			const loc = MAP_LOCATIONS[selectedLocKey];
+			if (!loc) return;
+			if (loc.isDungeon) {
+				if (loc.crossedOut || loc.dungeonType === 'iron' || loc.available === false) return;
+				window.location.href = 'pages/dungeon.html?type=' + loc.dungeonType + '&diff=' + selectedDifficulty;
+			} else if (loc.url) {
+				window.location.href = loc.url;
+			}
+		});
+
+		// Cancel / close popup
+		document.getElementById('locCancelBtn').addEventListener('click', () => locPopup.classList.remove('open'));
+		locPopup.addEventListener('click', e => { if (e.target === locPopup) locPopup.classList.remove('open'); });
+
+		/* ============ VORONOI TERRITORY MAP (jagged regions) ============ */
+		const MAP_SITES = [
+			{ id: 'storm_islands', mapX: 7, mapY: 50 },
+			{ id: 'emberfall', mapX: 30, mapY: 39 },
+			{ id: 'dragon_graveyard', mapX: 38, mapY: 25 },
+			{ id: 'aurorafall', mapX: 49, mapY: 15 },
+			{ id: 'volcano_observatory', mapX: 40, mapY: 55 },
+			{ id: 'cinderwatch', mapX: 50, mapY: 52 },
+			{ id: 'sylvaris_wildes', mapX: 33, mapY: 68 },
+			{ id: 'black_sands', mapX: 54.5, mapY: 76 },
+			{ id: 'ironforge', mapX: 80, mapY: 65 },
+			{ id: 'ironridge', mapX: 69, mapY: 49 },
+			{ id: 'arcane_ruins', mapX: 83.5, mapY: 24.5 },
+		];
+
+		function buildMapSites() {
+			return MAP_SITES.map(s => ({
+				...s,
+				name: MAP_LOCATIONS[s.id]?.name,
+				icon: MAP_LOCATIONS[s.id]?.icon,
+			}));
+		}
+
+		WorldMapVoronoi.init(document.getElementById('mapHighlightCanvas'), buildMapSites(), {
+			isLocked: (id) => MAP_LOCATIONS[id]?.available === false,
+			isCrossed: (id) => MAP_LOCATIONS[id]?.crossedOut === true,
+			onSelect: (key) => showLocationPopup(key),
+		});
+
+		window.addEventListener('resize', () => {
+			if (worldMapOverlay.classList.contains('open')) WorldMapVoronoi.resize();
+		});
+	</script>
+	<script>
+	/* menu animations (css/menu-theme.css): a light-sweep layer in every card, and a flare on the card you pick.
+	   Some buttons open an overlay instead of a page, so the flare clears itself after a moment and when you come back. */
+	(function(){
+		const grid = document.querySelector('.mode-grid');
+		if(!grid) return;
+		grid.querySelectorAll('.mode-card').forEach(c => { const s = document.createElement('span'); s.className = 'mm-sweep'; s.setAttribute('aria-hidden', 'true'); c.prepend(s); });
+		let t = 0;
+		const clear = () => { grid.classList.remove('mm-leaving'); grid.querySelectorAll('.mm-chosen').forEach(c => c.classList.remove('mm-chosen')); };
+		grid.addEventListener('click', e => {
+			const b = e.target.closest('.mode-card button'); if(!b) return;
+			const card = b.closest('.mode-card');
+			clear(); void card.offsetWidth;
+			card.classList.add('mm-chosen'); grid.classList.add('mm-leaving');
+			clearTimeout(t); t = setTimeout(clear, 1100);
+		}, true);
+		addEventListener('pageshow', clear);
+	})();
+	</script>
+
+</body>
+</html>

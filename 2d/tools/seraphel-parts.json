@@ -1,0 +1,28 @@
+{
+ "global": "SERAPHEL_ATLAS",
+ "pad": 8,
+ "width": 2048,
+ "tiers": {
+  "base": ["tools/sprite-raw/seraphel-partsA-normal.jpg", "tools/sprite-raw/seraphel-partsB-normal.jpg"],
+  "alpha": ["tools/sprite-raw/seraphel-partsA-alpha.jpg", "tools/sprite-raw/seraphel-partsB-alpha.jpg"],
+  "elder": ["tools/sprite-raw/seraphel-partsA-elder.jpg", "tools/sprite-raw/seraphel-partsB-elder.jpg"],
+  "tyrant": ["tools/sprite-raw/seraphel-partsA-tyrant.jpg", "tools/sprite-raw/seraphel-partsB-tyrant.jpg"]
+ },
+ "parts": {
+  "helm": {"sheet": 0, "box": [76, 44, 412, 540], "fit": [200, 240], "unitH": 36, "anchor": [0.62, 0.9]},
+  "torso": {"sheet": 0, "box": [584, 28, 500, 728], "fit": [220, 290], "unitH": 44, "anchor": [0.5, 0.72]},
+  "tabard": {"sheet": 0, "box": [1232, 68, 368, 688], "fit": [150, 260], "unitH": 42, "anchor": [0.5, 0.06]},
+  "pauldron": {"sheet": 0, "box": [1744, 108, 424, 448], "fit": [150, 150], "unitH": 29, "anchor": [0.74, 0.52]},
+  "upperArm": {"sheet": 0, "box": [128, 832, 272, 624], "fit": [90, 150], "unitH": 22, "anchor": [0.5, 0.14]},
+  "forearm": {"sheet": 0, "box": [584, 860, 312, 608], "fit": [100, 150], "unitH": 22, "anchor": [0.42, 0.12]},
+  "thigh": {"sheet": 0, "box": [1004, 816, 392, 648], "fit": [120, 170], "unitH": 27, "anchor": [0.55, 0.12]},
+  "shin": {"sheet": 0, "box": [1824, 848, 272, 600], "fit": [90, 160], "unitH": 25, "anchor": [0.5, 0.1]},
+  "boot": {"sheet": 0, "box": [2276, 852, 388, 592], "fit": [130, 150], "unitH": 22, "anchor": [0.3, 0.12]},
+  "wing": {"sheet": 1, "box": [100, 16, 1304, 1260], "fit": [690, 660], "unitH": 112, "anchor": [0.96, 0.36], "isolate": true},
+  "wing_broken": {"sheet": 1, "box": [408, 756, 1248, 756], "fit": [654, 400], "unitH": 68, "anchor": [0.95, 0.53], "isolate": true},
+  "sword": {"sheet": 1, "box": [1788, 48, 300, 1028], "fit": [110, 540], "unitH": 92, "anchor": [0.5, 0.13]},
+  "sword_broken": {"sheet": 1, "box": [2336, 48, 296, 1028], "fit": [110, 540], "unitH": 92, "anchor": [0.5, 0.13]},
+  "halo": {"sheet": 1, "box": [2012, 1068, 516, 176], "fit": [240, 90], "unitH": 13, "anchor": [0.5, 0.5]},
+  "halo_cracked": {"sheet": 1, "box": [2012, 1304, 516, 176], "fit": [240, 90], "unitH": 13, "anchor": [0.5, 0.5]}
+ }
+}

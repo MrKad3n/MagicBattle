@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- The 3D game shares the 2D game's magic engine, Rune Forge, weapons data, saves and sign-in.
+     Every plain path on this page is therefore written from the 2D game's root (2d/); the 3D files use ../3d/… -->
+<base href="../2d/">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Magic Battle 3D — Fire Sandbox</title>
+<link rel="stylesheet" href="css/magic-forge.css?v=17"/>
+<link rel="stylesheet" href="../3d/css/game3d.css?v=1"/>
+</head>
+<body>
+<div id="versionBadge" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:11px/1.2 monospace;color:rgba(255,255,255,0.5);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,0.85);user-select:none;" title="Latest update">3D PREVIEW · BETA 0.33 · Updated 4 Dec 2026</div>
+
+<div id="boot"><div class="boot-box"><div class="boot-title">Magic Battle <span>3D</span></div><div id="bootMsg">Loading…</div></div></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+	<div id="bars">
+		<div class="bar hp"><div class="fill" id="hpFill"></div><span id="hpText"></span></div>
+		<div class="bar mana"><div class="fill" id="manaFill"></div><span id="manaText"></span></div>
+	</div>
+	<div id="bossBar" class="hidden"><div class="boss-name" id="bossName"></div><div class="boss-track"><div class="boss-fill" id="bossFill"></div><div class="boss-pips"><i></i><i></i></div></div></div>
+	<div id="hotbar"></div>
+	<div id="toast"></div>
+	<div id="topRight">
+		<button id="btnSpawn" title="Spawn menu (Tab)">☰ Spawn</button>
+		<button id="btnForge" title="Edit the selected slot in the Rune Forge (F)">✦ Forge</button>
+		<button id="btnHelp" title="Controls (H)">?</button>
+		<a id="btnExit" href="../index.html" title="Back to the 2D / 3D menu">⏏</a>
+	</div>
+	<div id="help" class="panel hidden"></div>
+	<div id="spawn" class="panel hidden"></div>
+	<div id="dead" class="hidden"><div>You fell.</div><button id="btnRespawn">Rise again</button></div>
+</div>
+<div id="dmgLayer"></div>
+
+<!-- shared with the 2D game: saves, sign-in, the rune-magic engine, the Rune Forge and the weapon sets -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/core/supabase-config.js?v=3"></script>
+<script src="js/core/cloud-save.js?v=3"></script>
+<script src="js/magic/spell-cost.js?v=15"></script>
+<script src="js/magic/magic-engine.js?v=87"></script>
+<script src="js/magic/magic-techniques.js?v=51"></script>
+<script src="js/magic/magic-transmutation.js?v=6"></script>
+<script src="js/magic/magic-tiers.js?v=2"></script>
+<script src="js/magic/magic-vows.js?v=1"></script>
+<script src="js/magic/magic-domain.js?v=6"></script>
+<script src="js/magic/magic-domain-look.js?v=2"></script>
+<script src="js/magic/magic-domain-art.js?v=5"></script>
+<script src="js/magic/shape-editor.js?v=3"></script>
+<script src="js/magic/magic-forge.js?v=31"></script>
+<script src="js/magic/magic-domain-designer.js?v=1"></script>
+<script src="js/combat/melee-weapons.js?v=7"></script>
+
+<script type="importmap">
+{ "imports": { "three": "../3d/vendor/three/three.module.js", "three/addons/": "../3d/vendor/three/addons/" } }
+</script>
+<script type="module" src="../3d/js/main.js?v=1"></script>
+</body>
+</html>

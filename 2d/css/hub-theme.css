@@ -1,0 +1,189 @@
+/* =====================================================================
+   HUB THEME — the Dungeons and Raids menus in the in-game HUD's look
+   (the same language as css/menu-theme.css and the health / mana bars):
+   dark plates, bevelled gold frames, cut corners, slanted glossy bars,
+   Cinzel capitals. Card art: images/hub/ (Leonardo, Nano Banana 2.1).
+   ===================================================================== */
+:root {
+	--gold: #d9b95f; --gold-lit: #f3dc92; --gold-dark: #a8872f;
+	--plate: #07050e; --plate-2: #120d22;
+	--ink: #f1ecff; --ink-dim: #b9b0d8;
+	--violet: #6c5ce7; --violet-lit: #a99cff;
+	--display: 'Cinzel', Georgia, 'Times New Roman', serif;
+	--body: 'Alegreya Sans', 'Segoe UI', Arial, sans-serif;
+	--cut: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+	--cut-s: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+	--accent: var(--violet-lit);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--body); }
+body {
+	min-height: 100vh; color: var(--ink); overflow-x: hidden;
+	background:
+		radial-gradient(120% 90% at 50% 40%, rgba(5, 3, 14, .2) 30%, rgba(5, 3, 14, .85) 100%),
+		linear-gradient(180deg, rgba(5, 3, 14, .55), rgba(5, 3, 14, .35) 30%, rgba(5, 3, 14, .9) 85%),
+		var(--hub-bg, url('../images/menu/menu-bg.jpg')) center 30% / cover no-repeat fixed,
+		var(--plate);
+}
+.ico { display: inline-block; width: 1em; height: 1em; vertical-align: -0.15em; flex-shrink: 0; }
+
+/* ---------- header ---------- */
+.page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 26px 20px 48px; }
+h1 {
+	font-family: 'Cinzel Decorative', var(--display); font-weight: 900; text-transform: uppercase; text-align: center;
+	font-size: clamp(32px, 5vw, 60px); letter-spacing: .06em; line-height: 1.05; margin: 8px 0 2px;
+	background: linear-gradient(180deg, #fff7d6, var(--gold-lit) 38%, var(--gold) 62%, #8a6a22);
+	-webkit-background-clip: text; background-clip: text; color: transparent;
+	filter: drop-shadow(0 2px 0 #3a2a08) drop-shadow(0 0 14px rgba(169, 156, 255, .5)) drop-shadow(0 6px 14px rgba(0, 0, 0, .9));
+}
+.subtitle {
+	position: relative; text-align: center; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .3em; text-transform: uppercase;
+	color: var(--ink-dim); text-shadow: 0 1px 3px #000; margin: 0 0 26px; padding-top: 10px;
+}
+.subtitle::before { content: ""; display: block; width: min(420px, 70vw); height: 2px; margin: 0 auto 10px; background: linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-lit) 50%, var(--gold) 80%, transparent); box-shadow: 0 0 8px rgba(217, 185, 95, .55); }
+.subtitle::after { content: ""; position: absolute; left: 50%; top: 4px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); background: radial-gradient(circle at 35% 30%, #d9ccff, var(--violet) 60%, #241a52); border: 2px solid var(--gold-lit); box-shadow: 0 0 10px rgba(169, 156, 255, .9); }
+
+/* ---------- bars (buttons): a slanted bar with a gold bevel and a glossy top, like the HUD's bars ---------- */
+.bar-btn, #backBtn, .enter-btn, .coop-btn, .back-to-list, .coop-panel button, .boss-card .go-btn {
+	position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+	padding: 10px 26px 11px; min-width: 150px; border: none; border-radius: 0; background: none; color: #fff; cursor: pointer; text-decoration: none;
+	font: 700 14px var(--display); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .8);
+	transition: transform .15s ease;
+}
+.bar-btn::before, #backBtn::before, .enter-btn::before, .coop-btn::before, .back-to-list::before, .coop-panel button::before, .boss-card .go-btn::before {
+	content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-16deg);
+	background: linear-gradient(rgba(255, 255, 255, .38), rgba(255, 255, 255, .04) 50%, rgba(0, 0, 0, .22) 51%, rgba(0, 0, 0, .3)), var(--bar, linear-gradient(90deg, #3a2c8f, var(--violet) 55%, #8f82ff));
+	border: 2px solid var(--gold); border-left-color: var(--gold-lit); border-top-color: var(--gold-lit); border-bottom-color: var(--gold-dark);
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, .85), inset 0 2px 4px rgba(255, 255, 255, .15), 0 4px 10px rgba(0, 0, 0, .6);
+	transition: filter .15s ease, box-shadow .15s ease;
+}
+.bar-btn:hover, #backBtn:hover, .enter-btn:hover, .coop-btn:hover, .back-to-list:hover, .coop-panel button:hover, .boss-card .go-btn:hover { transform: translateY(-1px); }
+.bar-btn:hover::before, #backBtn:hover::before, .enter-btn:hover::before, .coop-btn:hover::before, .back-to-list:hover::before, .coop-panel button:hover::before, .boss-card .go-btn:hover::before {
+	filter: brightness(1.22) saturate(1.1); box-shadow: 0 0 0 1px rgba(0, 0, 0, .85), 0 0 14px rgba(169, 156, 255, .75), 0 4px 10px rgba(0, 0, 0, .6);
+}
+.coop-btn, .back-to-list, #backBtn, .coop-cancel { --bar: linear-gradient(90deg, #0d0a18, #241b3d); }
+#backBtn { position: fixed; top: 14px; left: 18px; z-index: 20; min-width: 0; padding: 8px 22px; font-size: 12px; }
+.back-to-list { min-width: 0; padding: 7px 18px; font-size: 12px; margin-bottom: 16px; }
+.btn-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 20px; }
+
+/* ---------- a framed plate (cards and panels) ---------- */
+.plate {
+	position: relative; background: linear-gradient(180deg, rgba(18, 13, 34, .92), rgba(7, 5, 14, .95));
+	border: 2px solid var(--gold); border-top-color: var(--gold-lit); border-left-color: var(--gold-lit); border-bottom-color: var(--gold-dark); border-right-color: var(--gold-dark);
+	clip-path: var(--cut); box-shadow: inset 0 0 0 1px #000, inset 0 0 40px rgba(0, 0, 0, .7);
+}
+.kicker { font: 700 11px var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.section-title {
+	display: flex; align-items: center; gap: 10px; margin: 20px 0 10px;
+	font: 900 13px var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold-lit); text-shadow: 0 2px 0 #2a1d05;
+}
+.section-title::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, var(--gold), transparent); }
+
+/* ---------- the art cards ---------- */
+.card-art {
+	position: relative; overflow: hidden; isolation: isolate;
+	border: 2px solid var(--gold); border-color: var(--gold-lit) var(--gold-dark) var(--gold-dark) var(--gold-lit);
+	clip-path: var(--cut); background: var(--plate);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .9), inset 0 0 30px rgba(0, 0, 0, .8);
+	transition: transform .22s ease, filter .22s ease;
+}
+.card-art::before {      /* the painting */
+	content: ""; position: absolute; inset: 0; z-index: -2; background: var(--art) center 30% / cover no-repeat;
+	transition: transform .45s ease, filter .3s ease;
+}
+.card-art::after {       /* darkened toward the bottom where the text sits, with the realm's colour */
+	content: ""; position: absolute; inset: 0; z-index: -1;
+	background: linear-gradient(180deg, rgba(7, 5, 14, 0) 28%, rgba(7, 5, 14, .7) 56%, rgba(7, 5, 14, .96) 80%, #07050e),
+		radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%);
+}
+.card-art h2 {
+	font: 900 clamp(18px, 1.7vw, 24px) var(--display); letter-spacing: .12em; text-transform: uppercase;
+	color: var(--gold-lit); text-shadow: 0 2px 0 #2a1d05, 0 0 10px rgba(0, 0, 0, .9);
+}
+.card-art h2::after { content: ""; display: block; width: 60px; height: 2px; margin: 8px auto 0; background: linear-gradient(90deg, transparent, var(--accent), transparent); box-shadow: 0 0 8px var(--accent); }
+.card-art .teaser { color: var(--ink-dim); font-size: 15px; line-height: 1.38; text-shadow: 0 1px 2px #000; margin-top: 8px; }
+.select-hint {
+	display: inline-block; margin-top: 14px; padding: 4px 14px; font: 700 11px var(--display); letter-spacing: .2em; text-transform: uppercase;
+	color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); background: rgba(0, 0, 0, .45); transform: skewX(-12deg);
+}
+.realm-sigil {        /* a gem socket with the realm's mark, in place of the old emoji */
+	width: 54px; height: 54px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 50%; font-size: 28px; color: #fff;
+	border: 2px solid var(--gold); background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 80%, #fff), color-mix(in srgb, var(--accent) 45%, #000) 60%, #0d0a18 90%);
+	box-shadow: 0 0 0 1px #000, 0 0 16px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 2px 4px rgba(255, 255, 255, .25);
+}
+
+/* ---------- small chips, stats, loot ---------- */
+.show-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.show-chip {
+	display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; clip-path: var(--cut-s);
+	background: linear-gradient(rgba(255, 255, 255, .07), rgba(0, 0, 0, .3)), var(--plate-2); border: 1px solid rgba(217, 185, 95, .45);
+	font: 700 12px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink);
+}
+.show-chip .ci { color: var(--accent); font-size: 18px; display: inline-flex; }
+.diff-wrap { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; padding-left: 6px; }
+.diff-btn {
+	position: relative; isolation: isolate; padding: 8px 20px; border: none; background: none; cursor: pointer; color: var(--dc);
+	font: 700 12px var(--display); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 1px 2px #000;
+}
+.diff-btn::before {
+	content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-16deg); background: rgba(7, 5, 14, .85);
+	border: 1px solid color-mix(in srgb, var(--dc) 55%, transparent); transition: all .15s ease;
+}
+.diff-btn:hover::before { background: color-mix(in srgb, var(--dc) 18%, #07050e); }
+.diff-btn.selected { color: #fff; }
+.diff-btn.selected::before {
+	background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 50%, rgba(0, 0, 0, .2) 51%), color-mix(in srgb, var(--dc) 70%, #000);
+	border: 2px solid var(--gold); border-top-color: var(--gold-lit); border-bottom-color: var(--gold-dark); box-shadow: 0 0 12px color-mix(in srgb, var(--dc) 60%, transparent);
+}
+.diff-btn.easy { --dc: #44dd88; } .diff-btn.normal { --dc: #66aaff; } .diff-btn.hard { --dc: #ff5555; } .diff-btn.nightmare { --dc: #e070ff; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 6px; }
+.stat-box {
+	clip-path: var(--cut-s); padding: 12px 6px 10px; text-align: center; min-width: 0;
+	background: linear-gradient(rgba(255, 255, 255, .06), rgba(0, 0, 0, .35)), var(--plate); border: 1px solid color-mix(in srgb, var(--sc) 60%, transparent);
+	box-shadow: inset 0 -3px 0 var(--sc);
+}
+.stat-box .se { display: block; color: var(--sc); font-size: 20px; }
+.stat-box .sv { display: block; font: 900 26px var(--display); color: #fff; margin: 4px 0 2px; text-shadow: 0 0 10px color-mix(in srgb, var(--sc) 60%, transparent), 0 2px 0 #000; }
+.stat-box .sn { display: block; font: 700 10px var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); }
+.stat-box.safe { --sc: #3ee08a; } .stat-box.base { --sc: #9eb4d8; } .stat-box.warn { --sc: #f0c14b; } .stat-box.hot { --sc: #ff6b3d; } .stat-box.deadly { --sc: #ff2a5c; }
+.loot-table { padding: 14px 16px; }
+.loot-row { display: grid; grid-template-columns: 150px 1fr 58px; gap: 10px; align-items: center; margin-bottom: 9px; }
+.loot-row:last-child { margin-bottom: 0; }
+.loot-name { font: 700 12px var(--display); letter-spacing: .08em; text-transform: uppercase; }
+.loot-track { height: 12px; background: #07050e; border: 1px solid rgba(217, 185, 95, .5); transform: skewX(-16deg); overflow: hidden; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .8); }
+.loot-fill { height: 100%; box-shadow: 0 0 8px currentColor; background-image: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 50%) !important; }
+.loot-pct { font: 900 14px var(--display); text-align: right; }
+
+/* ---------- co-op lobby ---------- */
+.coop-overlay { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(3, 2, 8, .78); align-items: center; justify-content: center; padding: 20px; }
+.coop-overlay.open { display: flex; }
+.coop-panel { padding: 28px 26px; width: min(420px, 92vw); text-align: center; }
+.coop-panel h3 { font: 900 20px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-lit); text-shadow: 0 2px 0 #2a1d05; margin-bottom: 8px; }
+.coop-panel p { color: var(--ink-dim); font-size: 14px; margin-bottom: 18px; }
+.coop-panel input {
+	width: 100%; padding: 10px; margin: 4px 0 14px; border: 1px solid var(--gold); border-bottom-color: var(--gold-dark); background: rgba(7, 5, 14, .85);
+	color: #fff; font: 700 18px var(--display); text-align: center; letter-spacing: .4em; text-transform: uppercase; outline: none;
+}
+.coop-panel input:focus { border-color: var(--gold-lit); box-shadow: 0 0 10px rgba(217, 185, 95, .4); }
+.coop-panel button { width: calc(100% - 16px); margin: 0 8px 12px; }
+.coop-host { --bar: linear-gradient(90deg, #14502a, #2e9a55 60%, #5fd38a); }
+.coop-join { --bar: linear-gradient(90deg, #1a3b8f, #3a72d8 60%, #7fb0ff); }
+.coop-start { --bar: linear-gradient(90deg, #8a3a08, #d8741a 60%, #ffb35a); }
+.coop-status { min-height: 20px; font-size: 13px; color: var(--gold-lit); margin: 10px 0; }
+.coop-code { font: 900 30px var(--display); letter-spacing: .3em; color: #fff; margin: 6px 0; text-shadow: 0 0 12px rgba(169, 156, 255, .8); }
+.coop-slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
+.coop-slot { display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; min-height: 54px; clip-path: var(--cut-s); border: 1px dashed rgba(217, 185, 95, .35); background: rgba(7, 5, 14, .6); }
+.coop-slot.filled { border-style: solid; border-color: var(--gold); background: rgba(108, 92, 231, .16); }
+.coop-slot .pip { width: 20px; height: 20px; border-radius: 50%; flex: 0 0 20px; border: 2px solid var(--gold); background: rgba(255, 255, 255, .12); }
+.coop-slot.filled .pip { box-shadow: 0 0 10px currentColor; }
+.coop-slot .who { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.25; }
+.coop-slot .role { font: 700 9px var(--display); color: var(--ink-dim); text-transform: uppercase; letter-spacing: .14em; }
+.coop-slot.empty .who { color: rgba(255, 255, 255, .35); font-weight: 400; font-style: italic; }
+
+#versionBadge { font-family: var(--display) !important; letter-spacing: .08em; color: rgba(243, 220, 146, .55) !important; }
+
+/* the co-op lobby opens with a little rise (Dungeons and Raids) */
+@keyframes coopIn { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+@keyframes coopFade { from { opacity: 0; } }
+.coop-overlay.open { animation: coopFade .25s ease-out; }
+.coop-overlay.open .coop-panel { animation: coopIn .4s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .coop-overlay.open, .coop-overlay.open .coop-panel { animation: none; } }

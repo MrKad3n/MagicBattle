@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../"><!-- pages/ lives one folder down: every path here is written from the game's root -->
+<title>Magic Battle — Rig Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+	:root{ --bg:#10131c; --panel:#171b27; --panel2:#1e2332; --line:#2c3347; --text:#dfe5f5; --dim:#8c97b3; --acc:#4ea1ff; --acc2:#ffb347; --bad:#ff6b6b; --good:#5fd38d; }
+	*{ box-sizing:border-box; }
+	html,body{ margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.35 "Segoe UI",system-ui,sans-serif; overflow:hidden; }
+	button,select,input,textarea{ font:inherit; color:inherit; }
+	button{ background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+	button:hover{ border-color:var(--acc); }
+	button.on{ background:var(--acc); border-color:var(--acc); color:#06101f; font-weight:600; }
+	button.warn:hover{ border-color:var(--bad); color:var(--bad); }
+	select{ background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+	#app{ display:grid; grid-template-rows:auto 1fr auto; height:100%; }
+	#top{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 10px; background:var(--panel); border-bottom:1px solid var(--line); }
+	#top .grp{ display:flex; gap:6px; align-items:center; }
+	#top label{ color:var(--dim); font-size:12px; }
+	#top .sep{ width:1px; align-self:stretch; background:var(--line); margin:0 2px; }
+	#top .grow{ flex:1; }
+	#main{ display:grid; grid-template-columns:260px 1fr 300px; min-height:0; }
+	aside{ background:var(--panel); overflow:auto; padding:8px; min-height:0; }
+	#left{ border-right:1px solid var(--line); }
+	#right{ border-left:1px solid var(--line); }
+	h3{ margin:10px 0 6px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+	h3:first-child{ margin-top:2px; }
+	#stage{ position:relative; min-width:0; background:#000; }
+	#game{ position:absolute; inset:0; width:100%; height:100%; border:0; background:#0c0f16; }
+	#overlay{ position:absolute; inset:0; cursor:crosshair; }
+	#hud{ position:absolute; left:10px; top:8px; pointer-events:none; color:#cdd6ee; text-shadow:0 1px 3px #000; font-size:12px; }
+	#loading{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#0c0f16; color:var(--dim); font-size:15px; text-align:center; padding:20px; }
+	#toast{ position:absolute; right:12px; top:10px; background:rgba(0,0,0,.72); border:1px solid var(--line); padding:6px 10px; border-radius:6px; opacity:0; transition:opacity .25s; pointer-events:none; }
+	#toast.show{ opacity:1; }
+	.part{ display:flex; align-items:center; gap:6px; padding:2px 4px; border-radius:5px; cursor:pointer; }
+	.part:hover{ background:var(--panel2); }
+	.part.sel{ background:#233a5c; outline:1px solid var(--acc); }
+	.part .eye{ width:16px; height:16px; margin:0; accent-color:var(--acc); }
+	.part .nm{ flex:1; }
+	.part .mod{ color:var(--acc2); font-size:11px; }
+	.row{ display:grid; grid-template-columns:96px 1fr 62px; gap:6px; align-items:center; margin:3px 0; }
+	.row label{ color:var(--dim); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+	.row input[type=range]{ width:100%; accent-color:var(--acc); }
+	.row input[type=number]{ width:62px; background:var(--panel2); border:1px solid var(--line); border-radius:5px; padding:2px 4px; }
+	.row.changed label{ color:var(--acc2); }
+	.btns{ display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+	#timeline{ background:var(--panel); border-top:1px solid var(--line); padding:6px 12px 8px; }
+	#tlTop{ display:flex; gap:8px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+	#track{ position:relative; height:38px; background:var(--panel2); border:1px solid var(--line); border-radius:6px; margin:0 8px; cursor:pointer; user-select:none; }
+	#track .tick{ position:absolute; top:0; bottom:0; width:1px; background:#2a3147; }
+	#track .key{ position:absolute; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; background:var(--acc2); transform:rotate(45deg); border:2px solid #1b1405; cursor:grab; }
+	#track .key.sel{ background:#fff; border-color:var(--acc); }
+	#track .klabel{ position:absolute; bottom:1px; font-size:10px; color:var(--dim); transform:translateX(-50%); pointer-events:none; }
+	#head{ position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--acc); pointer-events:none; }
+	#head::after{ content:""; position:absolute; top:-3px; left:-4px; border:5px solid transparent; border-top-color:var(--acc); }
+	#modal{ position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:10; }
+	#modal.open{ display:flex; }
+	#modal .box{ width:min(820px,92vw); max-height:88vh; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+	#modal textarea{ flex:1; min-height:300px; background:#0c0f16; border:1px solid var(--line); border-radius:6px; padding:8px; font:12px/1.4 Consolas,monospace; resize:vertical; }
+	.dim{ color:var(--dim); }
+	.note{ color:var(--dim); font-size:11.5px; margin:4px 0 8px; }
+</style>
+</head>
+<body>
+<div id="app">
+	<header id="top">
+		<div class="grp"><a href="index.html" style="color:var(--dim);text-decoration:none">← Menu</a></div>
+		<div class="sep"></div>
+		<div class="grp"><label>Rig</label><select id="selRig"></select></div>
+		<div class="grp" id="grpTier"><label>Tier</label><select id="selTier"></select></div>
+		<div class="grp" id="grpPhase"><label>Phase</label><select id="selPhase"><option value="1">1</option><option value="2">2 (enraged / broken)</option></select></div>
+		<div class="grp" id="grpWeapon" style="display:none"><label>Weapon</label><select id="selWeapon"></select></div>
+		<div class="grp"><label>State / attack</label><select id="selState" style="min-width:210px"></select></div>
+		<div class="sep"></div>
+		<div class="grp"><button id="btnPlay">▶ Play</button><label>Speed</label><select id="selSpeed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+		<div class="grp"><label>Zoom</label><input id="rngZoom" type="range" min="0.3" max="6" step="0.05" value="1" style="width:90px"><button id="btnFlip" title="Face left">⇄</button><button id="btnRecenter" title="Reset the view">⌖</button></div>
+		<div class="grow"></div>
+		<div class="grp"><button id="btnUndo" title="Ctrl+Z">↶</button><button id="btnRedo" title="Ctrl+Y">↷</button></div>
+		<div class="grp"><button id="btnImport">Import code</button><button id="btnExport" class="on">Copy code</button></div>
+	</header>
+	<div id="main">
+		<aside id="left"></aside>
+		<section id="stage">
+			<iframe id="game" title="game"></iframe>
+			<div id="overlay"></div>
+			<div id="hud"></div>
+			<div id="toast"></div>
+			<div id="loading">Loading the game's rigs…<br><span class="dim" style="font-size:12px">(this runs the real game behind the scenes, so it takes a few seconds)</span></div>
+		</section>
+		<aside id="right"></aside>
+	</div>
+	<footer id="timeline">
+		<div id="tlTop"></div>
+		<div id="track"><div id="head"></div></div>
+	</footer>
+</div>
+<div id="modal"><div class="box">
+	<div id="modalTitle" style="font-weight:600"></div>
+	<div id="modalNote" class="note"></div>
+	<textarea id="modalText" spellcheck="false"></textarea>
+	<div class="btns"><button id="modalOk" class="on">OK</button><button id="modalCancel">Close</button></div>
+</div></div>
+<script src="js/core/rig-editor.js?v=6"></script>
+</body>
+</html>

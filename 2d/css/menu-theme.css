@@ -1,0 +1,441 @@
+/* =====================================================================
+   MAIN MENU THEME — the in-game HUD's look on the main menu.
+   Dark plates, bevelled gold frames (#d9b95f, lit #f3dc92 top-left,
+   shaded #a8872f bottom-right), slanted bars with a glossy top half,
+   and a bold serif in capitals. Art: images/menu/ (made with Leonardo.ai).
+   Loaded after the page's own <style>, so it only overrides.
+   ===================================================================== */
+:root {
+	--gold: #d9b95f;
+	--gold-lit: #f3dc92;
+	--gold-dark: #a8872f;
+	--plate: #07050e;
+	--plate-2: #120d22;
+	--ink: #f1ecff;
+	--ink-dim: #b9b0d8;
+	--violet: #6c5ce7;
+	--violet-lit: #a99cff;
+	--display: 'Cinzel', Georgia, 'Times New Roman', serif;
+	--body: 'Alegreya Sans', 'Segoe UI', Arial, sans-serif;
+}
+
+* { font-family: var(--body); }
+
+/* ---------- backdrop: the key art with a vignette that keeps the cards readable ---------- */
+body {
+	background:
+		radial-gradient(120% 90% at 50% 40%, rgba(5, 3, 14, 0) 35%, rgba(5, 3, 14, 0.75) 100%),
+		linear-gradient(180deg, rgba(5, 3, 14, 0.35) 0%, rgba(5, 3, 14, 0.15) 30%, rgba(5, 3, 14, 0.7) 75%, rgba(5, 3, 14, 0.95) 100%),
+		url('../images/menu/menu-bg.jpg') center 30% / cover no-repeat fixed,
+		#07050e;
+	color: var(--ink);
+}
+
+.menu-screen { padding: 34px 24px 40px; }
+
+/* ---------- the title ---------- */
+h1 {
+	font-family: 'Cinzel Decorative', var(--display);
+	font-weight: 900;
+	font-size: clamp(38px, 6vw, 76px);
+	letter-spacing: 0.06em;
+	line-height: 1.05;
+	margin: 6px 0 4px;
+	text-transform: uppercase;
+	background: linear-gradient(180deg, #fff7d6 0%, var(--gold-lit) 38%, var(--gold) 62%, #8a6a22 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	text-shadow: none;
+	filter: drop-shadow(0 2px 0 #3a2a08) drop-shadow(0 0 14px rgba(169, 156, 255, 0.55)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.9));
+}
+/* a gold rule with a gem under the title */
+.subtitle {
+	position: relative;
+	font-family: var(--display);
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.32em;
+	text-transform: uppercase;
+	color: var(--ink-dim);
+	text-shadow: 0 1px 3px #000;
+	margin: 0 0 30px;
+	padding: 10px 0 0;
+}
+.subtitle::before {
+	content: "";
+	display: block;
+	width: min(420px, 70vw);
+	height: 2px;
+	margin: 0 auto 10px;
+	background: linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-lit) 50%, var(--gold) 80%, transparent);
+	box-shadow: 0 0 8px rgba(217, 185, 95, 0.55);
+}
+.subtitle::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 4px;
+	width: 12px;
+	height: 12px;
+	transform: translateX(-50%) rotate(45deg);
+	background: radial-gradient(circle at 35% 30%, #d9ccff, var(--violet) 60%, #241a52);
+	border: 2px solid var(--gold-lit);
+	box-shadow: 0 0 10px rgba(169, 156, 255, 0.9);
+}
+
+/* ---------- the mode cards: a gold-framed plate, art on top, text below ---------- */
+.mode-grid {
+	width: min(1180px, 96vw);
+	grid-template-columns: repeat(3, minmax(220px, 1fr));
+	gap: 26px;
+}
+.mode-card {
+	--frame: var(--gold);
+	min-height: 0;
+	max-height: none;
+	height: auto;
+	aspect-ratio: 4 / 4.6;
+	padding: 0 18px 20px;
+	justify-content: flex-end;
+	text-align: center;
+	border: 2px solid var(--gold);
+	border-top-color: var(--gold-lit);
+	border-left-color: var(--gold-lit);
+	border-bottom-color: var(--gold-dark);
+	border-right-color: var(--gold-dark);
+	border-radius: 0;
+	/* cut corners, like a HUD plate */
+	clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+	background-color: var(--plate);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.9), inset 0 0 30px rgba(0, 0, 0, 0.8);
+	transition: transform 0.22s ease, filter 0.22s ease;
+}
+/* the art fills the card; it is darkened toward the bottom where the text sits */
+.mode-card::before {
+	filter: saturate(1.05) brightness(0.95);
+	background-position: center 28%;
+	transform: scale(1.0);
+	transition: transform 0.45s ease, filter 0.3s ease;
+}
+.mode-card::after {
+	background:
+		linear-gradient(180deg, rgba(7, 5, 14, 0) 30%, rgba(7, 5, 14, 0.78) 58%, rgba(7, 5, 14, 0.97) 78%, #07050e 100%),
+		radial-gradient(120% 60% at 50% 0%, rgba(169, 156, 255, 0.12), transparent 60%);
+}
+.mode-card:hover {
+	transform: translateY(-5px);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.9), inset 0 0 30px rgba(0, 0, 0, 0.8);
+	filter: drop-shadow(0 0 14px rgba(217, 185, 95, 0.45)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.8));
+	border-color: var(--gold-lit);
+}
+.mode-card:hover::before { transform: scale(1.06); filter: saturate(1.15) brightness(1.08); }
+
+.mode-card h2 {
+	font-family: var(--display);
+	font-weight: 900;
+	font-size: clamp(20px, 1.8vw, 26px);
+	letter-spacing: 0.14em;
+	color: var(--gold-lit);
+	text-shadow: 0 2px 0 #2a1d05, 0 0 10px rgba(0, 0, 0, 0.9);
+	margin-bottom: 6px;
+}
+/* a small gold rule under each title */
+.mode-card h2::after {
+	content: "";
+	display: block;
+	width: 64px;
+	height: 2px;
+	margin: 8px auto 0;
+	background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.mode-card p {
+	font-size: 14.5px;
+	line-height: 1.38;
+	color: var(--ink-dim);
+	width: 94%;
+	margin: 0 auto 16px;
+	text-shadow: 0 1px 2px #000;
+}
+
+/* ---------- buttons: a slanted bar with a gold bevel and a glossy top, like the health / mana bars ---------- */
+.mode-card button,
+.mb-btn,
+#worldMapClose,
+#coordMapClose,
+#settingsClose,
+#locTravelBtn,
+#locCancelBtn {
+	position: relative;
+	isolation: isolate;
+	min-width: 168px;
+	padding: 10px 26px 11px;
+	border: none;
+	border-radius: 0;
+	background: none;
+	color: #fff;
+	font-family: var(--display);
+	font-weight: 700;
+	font-size: 14px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
+	cursor: pointer;
+	box-shadow: none;
+	transition: transform 0.15s ease, filter 0.15s ease;
+}
+.mode-card button::before,
+.mb-btn::before,
+#worldMapClose::before,
+#coordMapClose::before,
+#settingsClose::before,
+#locTravelBtn::before,
+#locCancelBtn::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	transform: skewX(-16deg);
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.04) 50%, rgba(0, 0, 0, 0.22) 51%, rgba(0, 0, 0, 0.3)),
+		linear-gradient(90deg, #3a2c8f, var(--violet) 55%, #8f82ff);
+	border: 2px solid var(--gold);
+	border-left-color: var(--gold-lit);
+	border-top-color: var(--gold-lit);
+	border-bottom-color: var(--gold-dark);
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 2px 4px rgba(255, 255, 255, 0.15), 0 4px 10px rgba(0, 0, 0, 0.6);
+	transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+.mode-card button:hover,
+.mb-btn:hover,
+#worldMapClose:hover,
+#coordMapClose:hover,
+#settingsClose:hover,
+#locTravelBtn:hover,
+#locCancelBtn:hover {
+	background: none;
+	transform: translateY(-1px);
+}
+.mode-card button:hover::before,
+.mb-btn:hover::before,
+#worldMapClose:hover::before,
+#coordMapClose:hover::before,
+#settingsClose:hover::before,
+#locTravelBtn:hover::before,
+#locCancelBtn:hover::before {
+	filter: brightness(1.22) saturate(1.1);
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 2px 4px rgba(255, 255, 255, 0.2), 0 0 14px rgba(169, 156, 255, 0.75), 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+.mode-card button:active,
+.mb-btn:active { transform: translateY(1px); }
+/* the second button on a card is the quieter one (a dark bar) */
+.mode-card button + button::before,
+.mb-btn.secondary::before,
+#locCancelBtn::before {
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 50%, rgba(0, 0, 0, 0.2) 51%, rgba(0, 0, 0, 0.3)),
+		linear-gradient(90deg, #0d0a18, #241b3d);
+}
+.mode-card button + button { min-width: 130px; }
+.mode-card > div { gap: 14px !important; }
+
+/* the old raid shortcut link stays usable, but quietly */
+#raids-card > a {
+	position: absolute;
+	top: 10px;
+	right: 18px;
+	z-index: 2;
+	font-size: 11px;
+	color: rgba(241, 236, 255, 0.35);
+	text-decoration: none;
+}
+
+/* every card wears the same gold frame (the page's own style gave each a colour by id) */
+#sandbox-card, #inventory-card, #dungeons-card, #pvp-card, #raids-card, #map-card {
+	border-color: var(--gold-lit) var(--gold-dark) var(--gold-dark) var(--gold-lit);
+}
+#sandbox-card:hover, #inventory-card:hover, #dungeons-card:hover, #pvp-card:hover, #raids-card:hover, #map-card:hover {
+	border-color: #fff1c4 var(--gold) var(--gold) #fff1c4;
+}
+
+/* ---------- card art (Leonardo.ai) ---------- */
+#sandbox-card   { background-image: url('../images/menu/card-sandbox.jpg'); }
+#inventory-card { background-image: url('../images/menu/card-inventory.jpg'); }
+#dungeons-card  { background-image: url('../images/menu/card-dungeons.jpg'); }
+#pvp-card       { background-image: url('../images/menu/card-pvp.jpg'); }
+#raids-card     { background-image: url('../images/menu/card-raids.jpg'); }
+#map-card       { background-image: url('../images/menu/card-map.jpg'); }
+
+/* ---------- corner buttons: gem sockets like the HUD's bar icons ---------- */
+#settingsBtn {
+	width: 46px;
+	height: 46px;
+	border-radius: 50%;
+	border: 2px solid var(--gold);
+	background: radial-gradient(circle at 35% 30%, #3a3050, #0d0a18 70%);
+	box-shadow: 0 0 0 1px #000, inset 0 2px 4px rgba(255, 255, 255, 0.12), 0 4px 10px rgba(0, 0, 0, 0.7);
+	color: var(--gold-lit);
+}
+#settingsBtn svg { width: 24px; height: 24px; display: block; }
+#settingsBtn:hover { background: radial-gradient(circle at 35% 30%, #4b3f6b, #120d22 70%); box-shadow: 0 0 0 1px #000, 0 0 12px rgba(217, 185, 95, 0.6); }
+#accountBtn {
+	height: 40px;
+	top: 19px;
+	right: 76px;
+	padding: 0 20px;
+	border-radius: 0;
+	border: none;
+	background: none;
+	isolation: isolate;
+	font-family: var(--display);
+	font-weight: 700;
+	font-size: 13px;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+#accountBtn::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	transform: skewX(-16deg);
+	background: linear-gradient(rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.25)), #0d0a18;
+	border: 2px solid var(--gold);
+	border-top-color: var(--gold-lit);
+	border-bottom-color: var(--gold-dark);
+	box-shadow: 0 0 0 1px #000, 0 4px 10px rgba(0, 0, 0, 0.7);
+}
+#accountBtn:hover { background: none; }
+#accountBtn:hover::before { box-shadow: 0 0 0 1px #000, 0 0 12px rgba(217, 185, 95, 0.55); }
+
+/* ---------- panels (sign-in, PvP, settings, location): dark plates with the gold frame ---------- */
+.mb-panel,
+#settingsPanel,
+#locPanel {
+	background: linear-gradient(180deg, var(--plate-2), var(--plate)) !important;
+	border: 2px solid var(--gold) !important;
+	border-top-color: var(--gold-lit) !important;
+	border-bottom-color: var(--gold-dark) !important;
+	border-radius: 0 !important;
+	clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+	box-shadow: inset 0 0 0 1px #000, inset 0 0 40px rgba(0, 0, 0, 0.7) !important;
+}
+.mb-panel h3,
+#settingsPanel h2,
+#locPanel h3,
+#worldMapTitle,
+#coordMapTitle {
+	font-family: var(--display) !important;
+	font-weight: 900 !important;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--gold-lit) !important;
+	text-shadow: 0 2px 0 #2a1d05, 0 0 10px rgba(0, 0, 0, 0.9) !important;
+}
+.setting-label { font-family: var(--display); font-weight: 700; letter-spacing: 0.06em; color: var(--gold-lit); }
+/* the panel's own action buttons keep their colours (red resets, …) but get the bar's frame and gloss */
+#settingsPanel button:not(#settingsClose),
+#locPanel .diff-btn,
+#locPanel .sub-loc-btn {
+	border-radius: 0 !important;
+	border: 1px solid var(--gold) !important;
+	border-top-color: var(--gold-lit) !important;
+	border-bottom-color: var(--gold-dark) !important;
+	transform: skewX(-10deg);
+	font-family: var(--display) !important;
+	font-weight: 700 !important;
+	font-size: 12px !important;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	text-shadow: 0 1px 2px #000;
+	box-shadow: inset 0 10px 10px -8px rgba(255, 255, 255, 0.35), 0 0 0 1px #000, 0 2px 6px rgba(0, 0, 0, 0.6) !important;
+	transition: filter 0.15s ease;
+}
+#settingsPanel button:not(#settingsClose):hover,
+#locPanel .diff-btn:hover,
+#locPanel .sub-loc-btn:hover { filter: brightness(1.2); }
+.pvp-opt {
+	border-radius: 0 !important;
+	border: 1px solid rgba(217, 185, 95, 0.45) !important;
+	background: rgba(7, 5, 14, 0.7) !important;
+}
+.pvp-opt:hover { border-color: var(--gold-lit) !important; background: rgba(108, 92, 231, 0.2) !important; }
+.pvp-opt b { font-family: var(--display); letter-spacing: 0.06em; color: var(--gold-lit); }
+
+/* ---------- world map markers: a gold-ringed rune gem instead of an emoji ---------- */
+.map-icon {
+	border-radius: 50% !important;
+	border: 2px solid var(--gold) !important;
+	background: radial-gradient(circle at 35% 30%, #d9ccff 0, var(--violet) 35%, #1c1440 75%) !important;
+	box-shadow: 0 0 0 1px #000, 0 0 10px rgba(169, 156, 255, 0.8) !important;
+}
+.map-location.locked .map-icon { background: radial-gradient(circle at 35% 30%, #777, #222 75%) !important; box-shadow: 0 0 0 1px #000 !important; }
+#worldMapContainer,
+#coordMapWrap { border: 2px solid var(--gold) !important; border-radius: 0 !important; box-shadow: 0 0 0 1px #000, 0 10px 30px rgba(0, 0, 0, 0.7) !important; }
+
+/* ---------- version badge, in the HUD's type ---------- */
+#versionBadge { font-family: var(--display) !important; letter-spacing: 0.08em; color: rgba(243, 220, 146, 0.55) !important; }
+
+@media (max-width: 1080px) {
+	.mode-grid { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+}
+@media (max-width: 620px) {
+	.mode-grid { grid-template-columns: 1fr; }
+	.mode-card { aspect-ratio: 4 / 3.6; }
+	#accountBtn { right: 72px; }
+	.menu-screen { padding-top: 78px; }      /* clear of the account and settings buttons */
+}
+
+/* =====================================================================
+   MENU ANIMATIONS — the title settles in, the cards rise one after another, every card's art drifts
+   slowly while you look, and a card answers your hover and your click. Reduced motion turns it all off.
+   ===================================================================== */
+@keyframes mmTitleIn { from { opacity: 0; transform: translateY(-18px) scale(1.06); filter: blur(4px) drop-shadow(0 0 0 transparent); } }
+@keyframes mmRuleIn { from { width: 0; opacity: 0; } }
+@keyframes mmCardIn { from { opacity: 0; transform: translateY(40px) scale(.95); } 60% { opacity: 1; } }
+@keyframes mmDrift { 0% { transform: scale(1.02) translate(0, 0); } 50% { transform: scale(1.07) translate(-1.2%, -1%); } 100% { transform: scale(1.02) translate(0, 0); } }
+@keyframes mmSweep { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+@keyframes mmPick { 0% { transform: translateY(-5px) scale(1); } 35% { transform: translateY(-8px) scale(1.035); filter: drop-shadow(0 0 26px rgba(243, 220, 146, .85)) brightness(1.25); } 100% { transform: translateY(-5px) scale(1.01); } }
+@keyframes mmBtnGlow { 50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, .85), 0 0 18px rgba(169, 156, 255, .85), 0 4px 10px rgba(0, 0, 0, .6); } }
+
+.menu-screen h1 { animation: mmTitleIn .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+.menu-screen .subtitle { animation: mmTitleIn .8s cubic-bezier(.2, .8, .2, 1) .15s backwards; }
+.menu-screen .subtitle::before { animation: mmRuleIn 1s cubic-bezier(.2, .8, .2, 1) .3s backwards; }
+
+.mode-grid > .mode-card { animation: mmCardIn .75s cubic-bezier(.2, .8, .2, 1) backwards; }
+.mode-grid > .mode-card:nth-child(1) { animation-delay: .25s; }
+.mode-grid > .mode-card:nth-child(2) { animation-delay: .33s; }
+.mode-grid > .mode-card:nth-child(3) { animation-delay: .41s; }
+.mode-grid > .mode-card:nth-child(4) { animation-delay: .49s; }
+.mode-grid > .mode-card:nth-child(5) { animation-delay: .57s; }
+.mode-grid > .mode-card:nth-child(6) { animation-delay: .65s; }
+
+/* the art drifts slowly, each card on its own clock; hovering holds it closer */
+.mode-card::before { animation: mmDrift 18s ease-in-out infinite; }
+.mode-grid > .mode-card:nth-child(2n)::before { animation-duration: 22s; animation-delay: -6s; }
+.mode-grid > .mode-card:nth-child(3n)::before { animation-duration: 20s; animation-delay: -11s; }
+.mode-card:hover::before { animation-play-state: paused; }
+
+/* hover: a band of light sweeps across the plate, the gold rule under the title widens, the buttons breathe */
+.mode-card { isolation: isolate; }
+.mode-card h2, .mode-card p, .mode-card button, .mode-card > div { position: relative; z-index: 1; }
+.mode-card > h2 { overflow: visible; }
+.mode-card h2::after { transition: width .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+.mode-card:hover h2::after { width: 150px; box-shadow: 0 0 10px rgba(243, 220, 146, .8); }
+.mode-card:hover h2 { color: #fff7d6; }
+.mode-card p { transition: color .25s; }
+.mode-card:hover p { color: var(--ink); }
+.mode-card::after { transition: opacity .3s; }
+.mode-card .mm-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; z-index: 0; pointer-events: none;
+	background: linear-gradient(90deg, transparent, rgba(255, 244, 210, .16), transparent); transform: translateX(-120%) skewX(-18deg); }
+.mode-card:hover .mm-sweep { animation: mmSweep .9s ease-out; }
+.mode-card:hover button::before { animation: mmBtnGlow 1.6s ease-in-out infinite; }
+
+/* click: the chosen card flares; the others step back */
+.mode-card.mm-chosen { animation: mmPick .45s ease-out forwards !important; }
+.mode-grid.mm-leaving > .mode-card:not(.mm-chosen) { transition: opacity .35s, transform .35s; opacity: .35; transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+	.menu-screen h1, .menu-screen .subtitle, .menu-screen .subtitle::before, .mode-grid > .mode-card, .mode-card::before, .mode-card:hover .mm-sweep,
+	.mode-card:hover button::before, .mode-card.mm-chosen { animation: none !important; }
+}

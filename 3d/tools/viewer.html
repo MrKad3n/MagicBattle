@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Dev tool: look at a model from the front, the side and above.  3d/tools/viewer.html?m=wizard -->
+<html><head><meta charset="utf-8"><title>Model viewer</title>
+<style>html,body{margin:0;background:#222;color:#ddd;font:12px monospace}canvas{display:block}#info{position:fixed;left:6px;top:4px}</style></head>
+<body><div id="info"></div>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const name = new URLSearchParams(location.search).get('m') || 'wizard';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x30343c);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(2, 3, 4); scene.add(d);
+scene.add(new THREE.AxesHelper(0.8));
+new GLTFLoader().load('../assets/models/' + name + '.glb', (g) => {
+	const m = g.scene; scene.add(m);
+	m.traverse(o => { if(o.isMesh){ o.geometry.computeVertexNormals(); o.material.side = THREE.DoubleSide; } });
+	const box = new THREE.Box3().setFromObject(m), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+	document.getElementById('info').textContent = name + '  size ' + s.toArray().map(v => v.toFixed(2)).join(' × ') + '   (red = +X, green = +Y, blue = +Z)   views: front(+Z) · side(+X) · top(+Y)';
+	const R = Math.max(s.x, s.y, s.z) * 0.62, w = innerWidth / 3, h = innerHeight;
+	const views = [[0, 0, 1, 0, 1, 0], [1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, -1]];
+	const cam = new THREE.OrthographicCamera(-R * w / h, R * w / h, R, -R, 0.01, 100);
+	const draw = () => { r.setScissorTest(true); views.forEach((v, i) => { cam.position.set(c.x + v[0] * 10, c.y + v[1] * 10, c.z + v[2] * 10); cam.up.set(v[3], v[4], v[5]); cam.lookAt(c); r.setViewport(i * w, 0, w, h); r.setScissor(i * w, 0, w, h); r.render(scene, cam); }); };
+	draw(); setTimeout(draw, 300); window.__ready = true;
+});
+</script></body></html>

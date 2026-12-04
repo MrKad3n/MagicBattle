@@ -1,0 +1,21 @@
+{
+ "global": "INFERNO_ATLAS",
+ "pad": 10,
+ "width": 2048,
+ "tiers": {
+  "base": ["tools/sprite-raw/infernoDragon-partsA-normal.jpg", "tools/sprite-raw/infernoDragon-partsB-normal.jpg"],
+  "alpha": ["tools/sprite-raw/infernoDragon-partsA-alpha.jpg", "tools/sprite-raw/infernoDragon-partsB-alpha.jpg"],
+  "elder": ["tools/sprite-raw/infernoDragon-partsA-elder.jpg", "tools/sprite-raw/infernoDragon-partsB-elder.jpg"],
+  "tyrant": ["tools/sprite-raw/infernoDragon-partsA-tyrant.jpg", "tools/sprite-raw/infernoDragon-partsB-tyrant.jpg"]
+ },
+ "parts": {
+  "torso": {"sheet": 0, "box": [132, 44, 1136, 584]},
+  "head": {"sheet": 0, "box": [1448, 64, 532, 464]},
+  "jaw": {"sheet": 0, "box": [2148, 212, 440, 320]},
+  "neck": {"sheet": 0, "box": [164, 936, 1068, 364]},
+  "foreleg": {"sheet": 0, "box": [1488, 736, 324, 716]},
+  "hindleg": {"sheet": 0, "box": [2172, 736, 312, 724]},
+  "tail": {"sheet": 1, "box": [144, 88, 2464, 424]},
+  "wing": {"sheet": 1, "box": [356, 532, 2068, 936]}
+ }
+}

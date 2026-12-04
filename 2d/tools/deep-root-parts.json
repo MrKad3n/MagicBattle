@@ -1,0 +1,31 @@
+{
+ "global": "DEEP_ROOT_ATLAS",
+ "pad": 10,
+ "width": 2048,
+ "tiers": {
+  "base":   ["tools/sprite-raw/deepRootHorror-partsA-normal.jpg", "tools/sprite-raw/deepRootHorror-partsB-normal.jpg"],
+  "alpha":  ["tools/sprite-raw/deepRootHorror-partsA-alpha.jpg",  "tools/sprite-raw/deepRootHorror-partsB-alpha.jpg"],
+  "elder":  ["tools/sprite-raw/deepRootHorror-partsA-elder.jpg",  "tools/sprite-raw/deepRootHorror-partsB-elder.jpg"],
+  "tyrant": ["tools/sprite-raw/deepRootHorror-partsA-tyrant.jpg", "tools/sprite-raw/deepRootHorror-partsB-tyrant.jpg"]
+ },
+ "parts": {
+  "torso":   { "sheet": 0, "box": [132, 64, 568, 944] },
+  "head":    { "sheet": 0, "box": [920, 16, 460, 552] },
+  "jaw":     { "sheet": 0, "box": [1532, 200, 364, 296] },
+  "plate":   { "sheet": 0, "box": [2064, 144, 496, 356] },
+  "club":    { "sheet": 0, "box": [752, 620, 888, 396] },
+  "armUp":   { "sheet": 0, "box": [2092, 672, 572, 276] },
+  "core":    { "sheet": 0, "box": [164, 1056, 404, 392] },
+  "claw":    { "sheet": 0, "box": [1772, 600, 656, 900], "clear": [[2082, 662, 360, 300]] },
+  "thigh":   { "sheet": 1, "box": [88, 76, 324, 616] },
+  "shin":    { "sheet": 1, "box": [512, 76, 344, 624] },
+  "foot":    { "sheet": 1, "box": [936, 148, 584, 504] },
+  "ribs":    { "sheet": 1, "box": [1600, 132, 452, 488] },
+  "ribL":    { "sheet": 1, "box": [2144, 116, 240, 516] },
+  "ribR":    { "sheet": 1, "box": [2436, 116, 240, 516] },
+  "whipTip": { "sheet": 1, "box": [1288, 836, 784, 236] },
+  "vine":    { "sheet": 1, "box": [96, 868, 1052, 188] },
+  "tendril": { "sheet": 1, "box": [96, 1204, 1916, 204] },
+  "spikes":  { "sheet": 1, "box": [2164, 724, 492, 760] }
+ }
+}

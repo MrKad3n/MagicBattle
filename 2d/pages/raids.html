@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<base href="../"><!-- pages/ live one folder down: every path in this page (scripts, images, links) is written from the game\'s root -->
+<script src="js/core/loading-screen.js?v=5"></script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Magic Battle — Raid Bosses</title>
+	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+	<script src="js/core/supabase-config.js?v=3"></script>
+	<script src="js/core/cloud-save.js?v=5"></script>
+	<script src="js/modes/coop-net.js?v=6"></script>
+	<script src="js/core/hub-icons.js?v=1"></script>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Cinzel+Decorative:wght@900&family=Alegreya+Sans:wght@400;500;700&display=swap">
+	<link rel="stylesheet" href="css/hub-theme.css?v=2">
+	<style>
+		/* the Raids page: the hub theme (css/hub-theme.css) plus this page's grid of boss cards */
+		body { --hub-bg: url('../images/menu/card-raids.jpg'); }
+		.boss-grid { width: min(1240px, 96vw); display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; }
+		.boss-card { grid-column: span 2; min-height: 560px; padding: 0 22px 24px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+		.boss-card:nth-child(4) { grid-column: 2 / span 2; }
+		.boss-card:hover { transform: translateY(-6px); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 55%, transparent)) drop-shadow(0 10px 18px rgba(0, 0, 0, .8)); }
+		.boss-card:hover::before { transform: scale(1.06); filter: saturate(1.15) brightness(1.08); }
+		.boss-card h2 { color: #fff; text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent), 0 2px 0 #000; }
+		.boss-card h2::after { margin-top: 6px; }
+		.boss-title { margin: 8px 0 10px; font: 700 12px var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); text-shadow: 0 1px 2px #000; }
+		.boss-card p { color: var(--ink-dim); font-size: 14.5px; line-height: 1.4; margin-bottom: 14px; text-shadow: 0 1px 2px #000; }
+		.boss-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 16px; }
+		.boss-stats span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; clip-path: var(--cut-s); background: rgba(7, 5, 14, .75); border: 1px solid rgba(217, 185, 95, .4); font: 700 11px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+		.boss-stats .ico { color: var(--accent); font-size: 15px; }
+		.boss-card .go-btn { min-width: 210px; }
+		.boss-card .btn-row { justify-content: center; margin-top: 14px; }
+		.surv-pick { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font: 700 11px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+		.surv-pick select { background: rgba(7, 5, 14, .9); color: #fff; border: 1px solid var(--gold); border-bottom-color: var(--gold-dark); padding: 5px 10px; font: 700 12px var(--body); outline: none; }
+		.multiplayer-note { margin-top: 30px; padding: 12px 26px; display: flex; align-items: center; gap: 10px; color: var(--ink-dim); font-size: 14px; }
+		.multiplayer-note .ico { color: #6fe39a; font-size: 20px; }
+
+		#void-card       { --art: url('../images/hub/raid-void.jpg');       --accent: #ff4d73; --bar: linear-gradient(90deg, #5a0a22, #c21f45 55%, #ff4d73); }
+		#chrono-card     { --art: url('../images/hub/raid-chrono.jpg');     --accent: #e8b84a; --bar: linear-gradient(90deg, #5a3a06, #b8860b 55%, #e8c45a); }
+		#zenith-card     { --art: url('../images/hub/raid-zenith.jpg');     --accent: #b4d2ff; --bar: linear-gradient(90deg, #1c2f7a, #3f66d0 55%, #b4d2ff); }
+		#challenger-card { --art: url('../images/hub/raid-challenger.jpg'); --accent: #8ec8ff; --bar: linear-gradient(90deg, #1a2e48, #3a6a98 55%, #8ec8ff); }
+		#survival-card   { --art: url('../images/hub/raid-survival.jpg');   --accent: #b9a8ff; --bar: linear-gradient(90deg, #2a1f6e, #5a46c8 55%, #b9a8ff); }
+
+		@media (max-width: 1100px) {
+			.boss-grid { grid-template-columns: repeat(2, 1fr); }
+			.boss-card, .boss-card:nth-child(4) { grid-column: auto; }
+			.boss-card:last-child { grid-column: 1 / -1; max-width: 620px; width: 100%; justify-self: center; }
+		}
+		@media (max-width: 700px) {
+			.page { padding-top: 64px; }
+			.boss-grid { grid-template-columns: 1fr; max-width: 460px; }
+			.boss-card:last-child { grid-column: auto; }
+		}
+		/* animation: the title and the boss cards rise in one after another; each card's art drifts slowly; a hover sweeps light
+		   across the plate and wakes the sigil; Challenge flares the card. Reduced motion turns it all off. */
+		@keyframes raidIn { from { opacity: 0; transform: translateY(40px) scale(.95); } 60% { opacity: 1; } }
+		@keyframes raidTitleIn { from { opacity: 0; transform: translateY(-16px) scale(1.05); filter: blur(4px); } }
+		@keyframes raidDrift { 0%, 100% { background-position: center 30%; transform: scale(1.03); } 50% { background-position: center 24%; transform: scale(1.08); } }
+		@keyframes raidSweep { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(300%) skewX(-18deg); } }
+		@keyframes raidSigil { 50% { box-shadow: 0 0 0 1px #000, 0 0 28px color-mix(in srgb, var(--accent) 90%, transparent), inset 0 2px 4px rgba(255, 255, 255, .25); } }
+		@keyframes raidPick { 35% { transform: translateY(-9px) scale(1.03); filter: drop-shadow(0 0 30px var(--accent)) brightness(1.3); } 100% { transform: translateY(-6px) scale(1.01); } }
+		@keyframes raidNote { from { opacity: 0; transform: translateY(12px); } }
+		.page h1 { animation: raidTitleIn .9s cubic-bezier(.2,.8,.2,1) backwards; }
+		.page .subtitle { animation: raidTitleIn .8s cubic-bezier(.2,.8,.2,1) .12s backwards; }
+		.boss-grid > .boss-card { animation: raidIn .75s cubic-bezier(.2,.8,.2,1) backwards; }
+		.boss-grid > .boss-card:nth-child(1) { animation-delay: .2s; } .boss-grid > .boss-card:nth-child(2) { animation-delay: .29s; }
+		.boss-grid > .boss-card:nth-child(3) { animation-delay: .38s; } .boss-grid > .boss-card:nth-child(4) { animation-delay: .47s; }
+		.boss-grid > .boss-card:nth-child(5) { animation-delay: .56s; }
+		.multiplayer-note { animation: raidNote .6s ease-out .85s backwards; }
+		.boss-card::before { animation: raidDrift 20s ease-in-out infinite; }
+		.boss-grid > .boss-card:nth-child(2n)::before { animation-duration: 24s; animation-delay: -7s; }
+		.boss-grid > .boss-card:nth-child(3n)::before { animation-duration: 22s; animation-delay: -13s; }
+		.boss-card:hover::before { animation-play-state: paused; }
+		.boss-card .realm-sigil { animation: raidSigil 3s ease-in-out infinite; transition: transform .3s cubic-bezier(.2,1.4,.4,1); }
+		.boss-card:hover .realm-sigil { transform: scale(1.1) rotate(-8deg); }
+		.boss-card > *:not(.raid-sweep) { position: relative; z-index: 1; }
+		.raid-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; z-index: 0; pointer-events: none;
+			background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 22%, transparent), transparent); transform: translateX(-120%) skewX(-18deg); }
+		.boss-card:hover .raid-sweep { animation: raidSweep 1s ease-out; }
+		.boss-card h2::after { transition: width .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+		.boss-card:hover h2::after { width: 140px; }
+		.boss-card p { transition: color .25s; }
+		.boss-card:hover p { color: var(--ink); }
+		.boss-card .boss-stats span { transition: transform .25s, border-color .25s; }
+		.boss-card:hover .boss-stats span { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+		.boss-card:hover .boss-stats span:nth-child(1) { transform: translateY(-2px); transition-delay: 0s; }
+		.boss-card:hover .boss-stats span:nth-child(2) { transform: translateY(-2px); transition-delay: .05s; }
+		.boss-card:hover .boss-stats span:nth-child(3) { transform: translateY(-2px); transition-delay: .1s; }
+		.boss-card.raid-chosen { animation: raidPick .45s ease-out forwards !important; }
+		.boss-grid.raid-leaving > .boss-card:not(.raid-chosen) { transition: opacity .35s, transform .35s; opacity: .35; transform: scale(.97); }
+		@media (prefers-reduced-motion: reduce) {
+			.page h1, .page .subtitle, .boss-grid > .boss-card, .multiplayer-note, .boss-card::before, .boss-card .realm-sigil, .boss-card:hover .raid-sweep, .boss-card.raid-chosen { animation: none !important; }
+		}
+
+	</style>
+</head>
+<body>
+<div id="versionBadge" style="position:fixed;left:8px;bottom:6px;z-index:99999;font:11px/1.2 monospace;color:rgba(255,255,255,0.5);pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,0.85);user-select:none;" title="Latest update">BETA 0.33 · Updated 4 Dec 2026</div>
+	<a href="index.html" id="backBtn">Menu</a>
+	<main class="page">
+		<h1>Raids</h1>
+		<p class="subtitle">Bosses and the endless Sanctum</p>
+
+		<section class="boss-grid">
+			<div class="boss-card card-art" id="void-card">
+				<div class="realm-sigil" data-ico="void"></div>
+				<h2>The Void Arbiter</h2>
+				<div class="boss-title">Judge of the Abyss</div>
+				<p>An ancient colossus of void energy. Massive devastating attacks with unique dodge mechanics. Summons lasers, ground spikes, void storms, and dimensional rifts.</p>
+				<div class="boss-stats"><span data-ico="heart">50,000 HP</span><span data-ico="sword">14 Attacks</span><span data-ico="layers">3 Phases</span></div>
+				<button class="go-btn" type="button" onclick="location.href='pages/dungeon.html?mode=raid'">Challenge</button>
+				<div class="btn-row"><button class="coop-btn" type="button" onclick="openCoop('raid')">Co-op Raid</button></div>
+			</div>
+
+			<div class="boss-card card-art" id="chrono-card">
+				<div class="realm-sigil" data-ico="hourglass"></div>
+				<h2>The Chrono Tyrant</h2>
+				<div class="boss-title">Lord of Time</div>
+				<p>The last survivor of the Arcane Council, corrupted by the black tablet's power. Commands temporal vortices, chrono dashes, and rewinding time itself.</p>
+				<div class="boss-stats"><span data-ico="heart">60,000 HP</span><span data-ico="sword">4 Attacks</span><span data-ico="layers">3 Phases</span></div>
+				<button class="go-btn" type="button" onclick="location.href='pages/dungeon.html?mode=chronoraid'">Challenge</button>
+				<div class="btn-row"><button class="coop-btn" type="button" onclick="openCoop('chronoraid')">Co-op Raid</button></div>
+			</div>
+
+			<div class="boss-card card-art" id="zenith-card">
+				<div class="realm-sigil" data-ico="star"></div>
+				<h2>Zenith</h2>
+				<div class="boss-title">The Final Convergence of All Wills</div>
+				<p>A god-intelligence that watches, learns, and evolves. Its 7 Wills adapt every spell to exploit your exact playstyle — no two fights are the same. Survive all 4 stages of the Perfect Logic Loop.</p>
+				<div class="boss-stats"><span data-ico="heart">120,000 HP</span><span data-ico="orbs">7 Wills</span><span data-ico="layers">2 Stages</span></div>
+				<button class="go-btn" type="button" onclick="location.href='pages/dungeon.html?mode=zenith'">Face the Convergence</button>
+				<div class="btn-row"><button class="coop-btn" type="button" onclick="openCoop('zenith')">Co-op Raid</button></div>
+			</div>
+
+			<div class="boss-card card-art" id="challenger-card">
+				<div class="realm-sigil" data-ico="fist"></div>
+				<h2>The Grand Challenger</h2>
+				<div class="boss-title">The Warrior Who Needs No Weapon</div>
+				<p>A millennial wanderer who crossed galaxies looking for a real fight. No spells. No excuses. Fists that break planets, and a duel that ends only when someone can no longer stand.</p>
+				<div class="boss-stats"><span data-ico="heart">90,000 HP</span><span data-ico="sword">11 Attacks</span><span data-ico="layers">3 Phases</span></div>
+				<button class="go-btn" type="button" onclick="location.href='pages/dungeon.html?mode=challenger'">Challenge</button>
+				<div class="btn-row"><button class="coop-btn" type="button" onclick="openCoop('challenger')">Co-op Raid</button></div>
+			</div>
+
+			<div class="boss-card card-art" id="survival-card">
+				<div class="realm-sigil" data-ico="sanctum"></div>
+				<h2>Survival</h2>
+				<div class="boss-title">The Starfall Sanctum — endless waves</div>
+				<p>Hold the Sanctum against waves that never stop growing. A boss every 5 waves, a checkpoint every 25, and four hidden powers waiting at waves 100, 150, 200 and 250. After 250 the bosses return and the horde keeps getting stronger.</p>
+				<div class="boss-stats"><span data-ico="infinity">Endless</span><span data-ico="flag">Checkpoint / 25</span><span data-ico="party">1–4 players</span></div>
+				<label class="surv-pick">Start at <select id="survStart"></select></label>
+				<button class="go-btn" type="button" onclick="location.href=survUrl()">Enter the Sanctum</button>
+				<div class="btn-row"><button class="coop-btn" type="button" onclick="openCoop('survival')">Co-op Survival</button></div>
+			</div>
+		</section>
+
+		<div class="multiplayer-note plate"><span data-ico="party"></span>Co-op raids are live — create a room and share the code with an ally.</div>
+	</main>
+
+	<div id="coopOverlay" class="coop-overlay">
+		<div class="coop-panel plate">
+			<h3 id="coopTitle">Co-op Raid</h3>
+			<p>Host a room, share the code, and fight the boss with up to 3 allies.</p>
+			<div id="coopMain">
+				<button class="coop-host" type="button" onclick="hostCoop()">Create Room</button>
+				<input id="coopCodeInput" type="text" maxlength="6" placeholder="ROOM CODE" />
+				<button class="coop-join" type="button" onclick="joinCoop()">Join with Code</button>
+			</div>
+			<div id="coopCodeWrap" style="display:none">
+				<div class="kicker">Share this code</div>
+				<div id="coopCodeDisplay" class="coop-code">----</div>
+			</div>
+			<div id="coopSlots" class="coop-slots" style="display:none"></div>
+			<div id="coopStatus" class="coop-status"></div>
+			<button id="coopStartBtn" class="coop-start" type="button" style="display:none" onclick="startCoop()">Start Run</button>
+			<button class="coop-cancel" type="button" onclick="closeCoop()">Cancel</button>
+		</div>
+	</div>
+
+	<script>
+	// sigils and stat chips: line icons (js/core/hub-icons.js)
+	document.querySelectorAll('.realm-sigil[data-ico]').forEach(el => { el.innerHTML = HubIcon(el.dataset.ico); });
+	document.querySelectorAll('.boss-stats span[data-ico], .multiplayer-note [data-ico]').forEach(el => { el.insertAdjacentHTML('afterbegin', HubIcon(el.dataset.ico)); });
+	</script>
+	<script>
+	/* ===== Co-op lobby (up to 4 players) ===== */
+	const COOP_SLOT_COLORS = ['#4488ff', '#44dd66', '#ff4455', '#ffcc33'];
+	const COOP_SLOT_NAMES  = ['Blue', 'Green', 'Red', 'Yellow'];
+	let coopSearch = null;
+	let coopMode = null;
+	const RAID_NAMES = { raid:'Void Arbiter', chronoraid:'Chrono Tyrant', zenith:'Zenith', challenger:'Grand Challenger', survival:'Survival' };
+
+	/* ===== Survival start-wave picker (checkpoint progress is kept by the game in localStorage) ===== */
+	function survProgress(){ try { return Object.assign({ checkpoint:1, best:0 }, JSON.parse(localStorage.getItem('magicBattle_survivalProgress') || '{}')); } catch(e){ return { checkpoint:1, best:0 }; } }
+	function survStartWave(){ const el = document.getElementById('survStart'); return el ? Math.max(1, parseInt(el.value, 10) || 1) : 1; }
+	function survUrl(){ const w = survStartWave(); return 'pages/dungeon.html?mode=survival' + (w > 1 ? '&sw=' + w : ''); }
+	(function(){
+		const el = document.getElementById('survStart'); if(!el) return;
+		const pr = survProgress(), ck = Math.max(1, pr.checkpoint | 0);
+		let h = '';
+		if(ck > 1) h += '<option value="' + ck + '">Checkpoint — wave ' + ck + '</option>';
+		h += '<option value="1">Wave 1</option>';
+		el.innerHTML = h;
+		if(pr.best > 0) el.title = 'Best wave: ' + pr.best;
+	})();
+
+	function escapeHtml(s){
+		return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+	}
+	function renderCoopSlots(players, isHost){
+		const wrap = document.getElementById('coopSlots');
+		wrap.style.display = 'grid';
+		let html = '';
+		for(let i = 0; i < 4; i++){
+			const p = players[i];
+			const color = COOP_SLOT_COLORS[i];
+			html += '<div class="coop-slot ' + (p ? 'filled' : 'empty') + '" style="color:' + color + '">' +
+				'<span class="pip" style="background:' + (p ? color : 'rgba(255,255,255,0.12)') + '"></span>' +
+				'<span><span class="who">' + (p ? escapeHtml(p.name || 'Mage') : 'Waiting…') + '</span><br>' +
+				'<span class="role">' + COOP_SLOT_NAMES[i] + (i === 0 ? ' · Host' : '') + '</span></span></div>';
+		}
+		wrap.innerHTML = html;
+		const startBtn = document.getElementById('coopStartBtn');
+		startBtn.style.display = isHost ? 'block' : 'none';
+		startBtn.disabled = players.length < 2;
+		startBtn.textContent = players.length < 2 ? 'Waiting for allies…' : 'Start Raid (' + players.length + ')';
+		startBtn.style.opacity = players.length < 2 ? '0.55' : '1';
+		if(!isHost) document.getElementById('coopStatus').textContent = 'Waiting for the host to start…';
+	}
+	function coopHandlers(){
+		return {
+			name: window.CloudSave && CloudSave.displayName,
+			onStatus: s => { document.getElementById('coopStatus').textContent = s; },
+			onLobby: (players, isHost) => renderCoopSlots(players, isHost),
+			onMatched: (matchId, slot, game, url) => { location.href = url; },
+		};
+	}
+	function openCoop(mode){
+		coopMode = mode;
+		document.getElementById('coopTitle').textContent = 'Co-op: ' + (RAID_NAMES[mode] || 'Raid');
+		document.getElementById('coopStatus').textContent = '';
+		document.getElementById('coopCodeWrap').style.display = 'none';
+		document.getElementById('coopSlots').style.display = 'none';
+		document.getElementById('coopStartBtn').style.display = 'none';
+		document.getElementById('coopMain').style.display = 'block';
+		document.getElementById('coopCodeInput').value = '';
+		if(!window.CoopNet || !CoopNet.enabled()){
+			document.getElementById('coopStatus').textContent = 'Online co-op needs Supabase — sign in first.';
+		}
+		document.getElementById('coopOverlay').classList.add('open');
+		renderCoopSlots([], false);
+	}
+	function closeCoop(){
+		if(coopSearch){ try{ coopSearch.cancel(); }catch(e){} coopSearch = null; }
+		document.getElementById('coopOverlay').classList.remove('open');
+	}
+	function hostCoop(){
+		if(!window.CoopNet || !CoopNet.enabled()) return;
+		if(coopSearch){ try{ coopSearch.cancel(); }catch(e){} }
+		coopSearch = CoopNet.hostRoom({ kind:'raid', mode: coopMode, sw: coopMode === 'survival' ? survStartWave() : 1 }, coopHandlers());
+		document.getElementById('coopMain').style.display = 'none';
+		document.getElementById('coopCodeWrap').style.display = 'block';
+		document.getElementById('coopCodeDisplay').textContent = coopSearch.code;
+		document.getElementById('coopStatus').textContent = 'Share the code — start when your party is ready.';
+		renderCoopSlots([], true);
+	}
+	function joinCoop(){
+		if(!window.CoopNet || !CoopNet.enabled()) return;
+		const code = document.getElementById('coopCodeInput').value.trim();
+		if(code.length < 3){ document.getElementById('coopStatus').textContent = 'Enter a valid code.'; return; }
+		if(coopSearch){ try{ coopSearch.cancel(); }catch(e){} }
+		coopSearch = CoopNet.joinRoom(code, coopHandlers());
+		document.getElementById('coopMain').style.display = 'none';
+		document.getElementById('coopStatus').textContent = 'Joined room ' + code.toUpperCase() + ' — waiting for the host…';
+		renderCoopSlots([], false);
+	}
+	function startCoop(){ if(coopSearch && coopSearch.start) coopSearch.start(); }
+	document.getElementById('coopOverlay').addEventListener('click', e => { if(e.target.id === 'coopOverlay') closeCoop(); });
+	</script>
+	<script>
+	/* raid card animations: a light-sweep layer in each card, and a flare on the card whose Challenge button you press */
+	(function(){
+		const grid = document.querySelector('.boss-grid');
+		if(!grid) return;
+		grid.querySelectorAll('.boss-card').forEach(c => { const s = document.createElement('span'); s.className = 'raid-sweep'; s.setAttribute('aria-hidden', 'true'); c.prepend(s); });
+		let t = 0;
+		const clear = () => { grid.classList.remove('raid-leaving'); grid.querySelectorAll('.raid-chosen').forEach(c => c.classList.remove('raid-chosen')); };
+		grid.addEventListener('click', e => {
+			const b = e.target.closest('.boss-card button'); if(!b) return;
+			const card = b.closest('.boss-card');
+			clear(); void card.offsetWidth;
+			card.classList.add('raid-chosen');
+			if(b.classList.contains('go-btn')) grid.classList.add('raid-leaving');
+			clearTimeout(t); t = setTimeout(clear, 1100);
+		}, true);
+		addEventListener('pageshow', clear);
+	})();
+	</script>
+
+</body>
+</html>
