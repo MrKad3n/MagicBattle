@@ -9,7 +9,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Magic Battle — Inventory</title>
-<link rel="stylesheet" href="css/magic-forge.css?v=17"/>
+<link rel="stylesheet" href="css/magic-forge.css?v=18"/>
 
 <script src="js/core/auth-gate.js?v=4"></script>
 <style>
@@ -501,6 +501,13 @@ select,select option{background:#1c1a30;color:#e8eaff}
 .bp-drop-item{display:flex;align-items:center;gap:6px;padding:4px 8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:5px;font-size:12px}
 .bestiary-row-clickable{cursor:pointer;transition:background .15s,border-color .15s}
 .bestiary-row-clickable:hover{background:rgba(255,255,255,.08) !important;border-color:rgba(255,255,255,.16) !important}
+
+/* the bag: NEW marks and the compare block in the tooltip */
+.inv-cell .cell-new { position:absolute; top:4px; left:4px; z-index:3; padding:0 6px; font:900 9px var(--display); letter-spacing:.12em; color:#1a1305; background:linear-gradient(#fff3c4, var(--gold)); border:1px solid #5a4410; animation:newPulse 1.6s ease-in-out infinite; pointer-events:none; }
+@keyframes newPulse { 50% { box-shadow:0 0 10px var(--gold-lit); } }
+.tt-cmp { margin-top:8px; padding-top:6px; border-top:1px dashed rgba(217,185,95,.45); }
+.tt-cmp-h { font:700 10px var(--display); letter-spacing:.1em; text-transform:uppercase; color:var(--gold-lit); margin-bottom:3px; }
+.tt-cmp-l { font-size:12px; line-height:1.4; } .tt-cmp-l.up { color:#7dffb5; } .tt-cmp-l.down { color:#ff8a8a; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -558,6 +565,7 @@ select,select option{background:#1c1a30;color:#e8eaff}
 			</div>
 			<div class="inv-toolbar">
 				<input type="text" id="searchBox" placeholder="Search items..." autocomplete="off"/>
+				<select id="invSort" title="Sort the bag" style="background:rgba(7,5,14,.9);color:#fff;border:1px solid var(--gold);padding:6px 8px;font:700 12px var(--body)"><option value="new">Newest first</option><option value="name">Name</option><option value="rarity">Rarity</option><option value="type">Type</option><option value="ilvl">Item level</option></select>
 				<button class="inv-page-btn" id="prevPage">◀</button>
 				<span class="inv-page-info" id="pageInfo">1 / 1</span>
 				<button class="inv-page-btn" id="nextPage">▶</button>
@@ -696,7 +704,8 @@ select,select option{background:#1c1a30;color:#e8eaff}
 <script src="js/magic/magic-domain-look.js?v=2"></script>
 <script src="js/magic/magic-domain-art.js?v=5"></script>
 <script src="js/magic/shape-editor.js?v=3"></script>
-<script src="js/magic/magic-forge.js?v=31"></script>
+<script src="js/magic/magic-forge.js?v=33"></script>
+<script src="js/magic/spell-frames.js?v=1"></script>
 <script src="js/magic/magic-domain-designer.js?v=1"></script>
 <script src="js/combat/rig-layers.js?v=8"></script>
 <script src="js/combat/item-art.js?v=8"></script>
@@ -1648,12 +1657,37 @@ function getFilteredInventory(){
 		const want = INV_FILTER_SLOTS[invTypeFilter] || [];
 		list = list.filter(entry => want.indexOf(ITEM_DB[entry.itemId].type) >= 0);
 	}
-	if(!searchTerm) return list;
-	const q = searchTerm.toLowerCase();
-	return list.filter(entry => {
-		const item = ITEM_DB[entry.itemId];
-		return entryName(entry).toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || String(item.type).toLowerCase().includes(q);
-	});
+	if(searchTerm){
+		const q = searchTerm.toLowerCase();
+		list = list.filter(entry => {
+			const item = ITEM_DB[entry.itemId];
+			return entryName(entry).toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || String(item.type).toLowerCase().includes(q);
+		});
+	}
+	return sortBag(list);
+}
+/* Sort: the bag keeps the order things arrived in; "Newest first" shows the last arrivals at the top. */
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'pink'];
+let invSort = (function(){ try { return localStorage.getItem('magicBattle_invSort') || 'new'; } catch(e){ return 'new'; } })();
+function sortBag(list){
+	const rank = e => { const r = (e.itemId === 'player_scroll' || e.spell) ? 'pink' : entryRarity(e); const i = RARITY_ORDER.indexOf(r); return i < 0 ? 0 : i; };
+	const a = list.slice();
+	if(invSort === 'new') return a.reverse();
+	if(invSort === 'name') return a.sort((x, y) => entryName(x).localeCompare(entryName(y)));
+	if(invSort === 'rarity') return a.sort((x, y) => rank(y) - rank(x) || entryName(x).localeCompare(entryName(y)));
+	if(invSort === 'type') return a.sort((x, y) => String(ITEM_DB[x.itemId].type).localeCompare(String(ITEM_DB[y.itemId].type)) || rank(y) - rank(x));
+	if(invSort === 'ilvl') return a.sort((x, y) => ((y.ilvl || 0) - (x.ilvl || 0)) || rank(y) - rank(x));
+	return a;
+}
+/* "NEW" marks: an item you have not looked at yet. The first time this runs, everything you already own counts as seen. */
+const SEEN_KEY = 'magicBattle_invSeen';
+let seenUids = (function(){ try { const s = localStorage.getItem(SEEN_KEY); return s ? new Set(JSON.parse(s)) : null; } catch(e){ return null; } })();
+function markSeen(uid){ if(!uid || !seenUids || seenUids.has(uid)) return; seenUids.add(uid); try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenUids].slice(-1500))); } catch(e){} }
+function isNew(entry){ return !!(seenUids && entry && entry.uid && !seenUids.has(entry.uid)); }
+function initSeen(){
+	if(seenUids) return;
+	seenUids = new Set((STATE.inventory || []).concat(Object.values(STATE.equipment || {})).filter(e => e && e.uid).map(e => e.uid));
+	try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seenUids])); } catch(e){}
 }
 
 function renderInventory(){
@@ -1687,13 +1721,16 @@ function renderInventory(){
 				<span class="cell-name">${entryName(entry)}</span>
 				${entry.qty > 1 ? `<span class="cell-qty">x${entry.qty}</span>` : ''}
 			`;
-			cell.addEventListener('mouseenter', e => showTooltip(e, item, entry.qty, entry));
+			if(isNew(entry)){ cell.setAttribute('data-new', '1'); cell.insertAdjacentHTML('beforeend', '<span class="cell-new">NEW</span>'); }
+			cell.addEventListener('mouseenter', e => { showTooltip(e, item, entry.qty, entry); if(cell.hasAttribute('data-new')){ markSeen(entry.uid); cell.removeAttribute('data-new'); const n = cell.querySelector('.cell-new'); if(n) n.remove(); } });
 			cell.addEventListener('mousemove', e => moveTooltip(e));
 			cell.addEventListener('mouseleave', hideTooltip);
+			cell.addEventListener('dblclick', e => { e.stopPropagation(); if(Items.isInstance(entry) && Items.slotsFor(entry).length) quickEquip(entry); });
 			cell.draggable = true;
 			cell.addEventListener('dragstart', e => dndStart(e, { kind: 'bag', entry }));
 			cell.addEventListener('dragend', dndEnd);
-			cell.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); openCtxMenu(e, entry); });
+			// right click equips at once (the menu is still on left click); items that cannot be worn open the menu
+			cell.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); if(Items.isInstance(entry) && Items.slotsFor(entry).length){ hideTooltip(); quickEquip(entry); } else openCtxMenu(e, entry); });
 			cell.addEventListener('click', e => { e.stopPropagation(); openCtxMenu(e, entry); });
 		}
 		grid.appendChild(cell);
@@ -1737,6 +1774,7 @@ function showTooltip(e, item, qty, entry){
 		${statLines}
 		<div class="tt-desc">${item.desc||''}</div>
 		${extra}
+		${compareHtml(entry)}
 	`;
 	tooltipEl.style.display = 'block';
 	moveTooltip(e);
@@ -1815,6 +1853,38 @@ document.addEventListener('click', e => { if(!ctxMenu.contains(e.target)) closeC
 /* =============================================================
    EQUIP / INVENTORY HELPERS
    ============================================================= */
+/* Right click / double click: wear it, and say what happened (and what it replaced). */
+function quickEquip(entry){
+	if(!Items.isInstance(entry)) return;
+	const slots = Items.slotsFor(entry);
+	const free = slots.find(sl => !STATE.equipment[sl]);
+	const slot = Items.isTwoHanded(entry) ? 'main' : (free || slots[0]);
+	const was = STATE.equipment[slot];
+	smartEquip(entry);
+	if(window.GameSettings) GameSettings.toast('<b>' + escHtml(Items.displayName(entry)) + '</b> equipped' + (was ? ' · <b>' + escHtml(Items.displayName(was)) + '</b> went back to the bag' : ''), 2600);
+}
+/* What the item in the tooltip changes against what you wear in the slot it would go to. */
+function compareHtml(entry){
+	if(!Items.isInstance(entry)) return '';
+	const slots = Items.slotsFor(entry);
+	if(!slots.length) return '';
+	if(Items.equippedInstances(STATE.equipment).some(x => x.uid === entry.uid)) return '';
+	const slot = Items.isTwoHanded(entry) ? 'main' : (slots.find(sl => !STATE.equipment[sl]) || slots[0]);      // a two-hander always takes the main hand
+	const worn = STATE.equipment[slot];
+	if(!worn) return '<div class="tt-cmp"><div class="tt-cmp-h">Empty slot: this would be your first</div></div>';
+	const a = entry.stats || {}, b = worn.stats || {};
+	const keys = [...new Set(Object.keys(a).concat(Object.keys(b)))];
+	const lines = keys.map(k => ({ k, d: Math.round(((a[k] || 0) - (b[k] || 0)) * 100) / 100 })).filter(x => x.d !== 0)
+		.map(x => '<div class="tt-cmp-l ' + (x.d > 0 ? 'up' : 'down') + '">' + (x.d > 0 ? '▲ ' : '▼ ') + statLine(x.k, x.d) + '</div>').join('');
+	const sa = Items.specialOf(entry), sb = Items.specialOf(worn);
+	const abs = x => (x.abilities || []).map(id => Items.ability(id)).filter(Boolean).map(a2 => a2.name);
+	const gained = abs(entry).filter(n => abs(worn).indexOf(n) < 0), lost = abs(worn).filter(n => abs(entry).indexOf(n) < 0);
+	let extra = '';
+	if(sa && (!sb || sa.id !== sb.id)) extra += '<div class="tt-cmp-l up">▲ E: ' + escHtml(sa.name) + '</div>';
+	if(sb && (!sa || sa.id !== sb.id) && !sa) extra += '<div class="tt-cmp-l down">▼ loses E: ' + escHtml(sb.name) + '</div>';
+	extra += gained.map(n => '<div class="tt-cmp-l up">▲ ' + escHtml(n) + '</div>').join('') + lost.map(n => '<div class="tt-cmp-l down">▼ ' + escHtml(n) + '</div>').join('');
+	return '<div class="tt-cmp"><div class="tt-cmp-h">Compared with ' + escHtml(Items.displayName(worn)) + '</div>' + (lines + extra || '<div class="tt-cmp-l">No difference</div>') + '</div>';
+}
 function smartEquip(entry){
 	if(!Items.isInstance(entry)) return;
 	const slots = Items.slotsFor(entry);
@@ -4611,6 +4681,8 @@ function renderAll(){
 /* =============================================================
    EVENT WIRING
    ============================================================= */
+(function(){ const s = document.getElementById('invSort'); if(!s) return; s.value = invSort; s.addEventListener('change', () => { invSort = s.value; try { localStorage.setItem('magicBattle_invSort', invSort); } catch(e){} invPage = 0; renderInventory(); }); })();
+initSeen();
 document.getElementById('searchBox').addEventListener('input', e => {
 	searchTerm = e.target.value.trim();
 	invPage = 0;
@@ -4761,5 +4833,7 @@ renderAll();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/core/supabase-config.js?v=3"></script>
 <script src="js/core/cloud-save.js?v=5"></script>
+<script src="js/core/game-settings.js?v=2"></script>
+<script src="js/core/pad-nav.js?v=2"></script>
 </body>
 </html>

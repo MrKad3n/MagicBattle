@@ -42134,6 +42134,69 @@ function updateDebugPanel(){
 <script src="js/combat/melee-weapons.js?v=9"></script>
 <script src="js/combat/melee-combat.js?v=69"></script>
 <script src="js/combat/melee-duel.js?v=12"></script>
+<script src="js/core/game-settings.js?v=2"></script>
+<script src="js/core/pad-nav.js?v=2"></script>
+<script src="js/core/gamepad.js?v=2"></script>
+<script>
+/* ===== quality of life: pause menu, controller menus, defeat recap, first-time tips (js/core/game-settings.js) ===== */
+(function(){
+	if(!window.GameSettings) return;
+	const GS = window.GameSettings;
+	const leaveUrl = 'pages/dungeons.html';
+	const solo = () => !(typeof IS_COOP !== 'undefined' && IS_COOP) && !(typeof IS_COLOSSEUM !== 'undefined' && IS_COLOSSEUM);
+	const anyWindow = () => (typeof dialogueActive !== 'undefined' && dialogueActive) || (typeof necroSelectOpen !== 'undefined' && necroSelectOpen) || (typeof scrollShopOpen !== 'undefined' && scrollShopOpen) || (typeof aiChatActive !== 'undefined' && aiChatActive);
+	// the controller navigates menus while a window is open; otherwise the game owns it
+	PadNav.setGate(() => !(typeof inventoryOpen !== 'undefined' && inventoryOpen) && (GS.isOpen() || !!window.__paused));
+	// Esc with nothing else to close opens the pause menu (the page's own Esc handler closes windows first)
+	addEventListener('keydown', function(e){
+		if(e.key !== 'Escape' || e.repeat || GS.isOpen()) return;
+		if(anyWindow() || (typeof inventoryOpen !== 'undefined' && inventoryOpen) || (typeof dungeonMapFsOn !== 'undefined' && dungeonMapFsOn)) return;
+		GS.pauseMenu({ leaveUrl, leaveText: 'Leave dungeon', pauses: solo(), onClose: () => { if(window.keys) for(const k in keys) keys[k] = false; } });
+	}, true);
+	// a defeat shows a recap with Retry (the world waits for you in a solo run)
+	if(typeof respawnPlayer === 'function'){
+		const orig = respawnPlayer;
+		respawnPlayer = function(){
+			if(!solo() || (typeof IS_SURVIVAL !== 'undefined' && IS_SURVIVAL)) return orig.apply(this, arguments);
+			RunStats.deaths++;
+			const self = this, args = arguments;
+			GS.hints.once('death', 'You can retry from the start with the recap\'s Retry button, or just get back up where you spawn.');
+			GS.deathRecap({ pauses: true, leaveUrl, respawn: () => orig.apply(self, args), restart: () => { location.reload(); } });
+		};
+	}
+	// loot filter (Settings > Loot): auto-salvage low rarities, quiet pick-ups below a rarity
+	if(typeof addDroppedGear === 'function'){
+		const origAdd = addDroppedGear, RANK = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
+		addDroppedGear = function(inst, opts){
+			try {
+				if(Items.isInstance(inst)){
+					const L = GS.get().loot, r = Items.rarityOf(inst), d = Items.def(inst.itemId), named = !!(d && (d.tags || []).indexOf('named') >= 0);
+					if(L.salvageBelow !== 'none' && !named && r !== 'mythic' && RANK.indexOf(r) <= RANK.indexOf(L.salvageBelow)){
+						playerData.inventory.push(inst);
+						const y = Items.salvageYield(inst);
+						if(Items.salvageItem(playerData, inst)){
+							try { localStorage.setItem('magicBattle_playerData', JSON.stringify(playerData)); } catch(e){}
+							if(typeof dmgNumbers !== 'undefined') dmgNumbers.push({ x: player.x + player.w / 2, y: player.y - 40, text: 'Salvaged ' + Items.displayName(inst), age: 0, color: '#9aa3c0' });
+							return;
+						}
+						const i = playerData.inventory.indexOf(inst); if(i >= 0) playerData.inventory.splice(i, 1);
+					}
+					if(RANK.indexOf(r) < RANK.indexOf(L.highlight)) opts = Object.assign({}, opts, { silentFloat: true });
+				}
+			} catch(e){}
+			return origAdd.call(this, inst, opts);
+		};
+	}
+	// first-time tips
+	setTimeout(() => {
+		try {
+			if(Items.shieldItem(playerData.equipment)) GS.hints.once('shield', 'Hold <b>right click</b> to block with your shield: it takes most of the damage and almost all of the knockback.');
+			if(window.PadInput) addEventListener('gamepadconnected', () => GS.hints.once('pad', 'Controller connected. <b>RT</b> attack · <b>LT</b> guard · <b>A</b> jump · <b>B</b> dash. Rebind everything in Esc › Controls.'));
+			GS.hints.once('pause', 'Press <b>Esc</b> to pause, change your controls or back up your save.');
+		} catch(e){}
+	}, 4000);
+})();
+</script>
 <script src="js/enemies/seraphel-kit.js?v=12"></script>
 <script src="js/combat/weapon-arts.js?v=8"></script>
 <script>/* attack speed: Agility (+0.5% each, capped) and gear (docs/item-rework.md §6) */ if(window.MeleeMode) MeleeMode.attackSpeedMul = () => (1 + ((typeof stats !== "undefined" && stats && stats.attackSpeedBonus) || 0)) * Items.attackSpeedMult();
@@ -43022,7 +43085,7 @@ function loop(){
 	if(_rafLast){ const dt = Math.min(100, t0 - _rafLast); if(document.visibilityState === 'visible') _rafDtEma = _rafDtEma * 0.92 + dt * 0.08; }
 	_rafLast = t0;
 	// the N map pauses the world (except in co-op, where the others keep playing)
-	if(!(window.__whereMapOpen && !(typeof IS_COOP !== 'undefined' && IS_COOP))) guarded('update', update);
+	if(!(window.__whereMapOpen && !(typeof IS_COOP !== 'undefined' && IS_COOP)) && !window.__paused) guarded('update', update);
 	guarded('debug panel', updateDebugPanel);
 	if(typeof updateBossHpTestHud === 'function') guarded('boss hud', updateBossHpTestHud);
 	if(++_hudFrame%(_onlineLite?3:1)===0) guarded('hud', updateHealthHUD);

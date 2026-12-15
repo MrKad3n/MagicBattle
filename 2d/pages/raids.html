@@ -94,6 +94,7 @@
 			.page h1, .page .subtitle, .boss-grid > .boss-card, .multiplayer-note, .boss-card::before, .boss-card .realm-sigil, .boss-card:hover .raid-sweep, .boss-card.raid-chosen { animation: none !important; }
 		}
 
+		.boss-card > .last-tag, .last-tag { position: absolute; top: 14px; right: 14px; z-index: 3; padding: 3px 12px; font: 900 10px var(--display); letter-spacing: .16em; text-transform: uppercase; color: #1a1305; background: linear-gradient(#fff3c4, var(--gold)); border: 1px solid #5a4410; transform: skewX(-12deg); pointer-events: none; }
 	</style>
 </head>
 <body>
@@ -280,6 +281,15 @@
 	document.getElementById('coopOverlay').addEventListener('click', e => { if(e.target.id === 'coopOverlay') closeCoop(); });
 	</script>
 	<script>
+	/* the raid you played last is tagged, and remembered when you press Challenge */
+	(function(){
+		const KEY = 'magicBattle_lastRaid';
+		let last = null; try { last = localStorage.getItem(KEY); } catch(e){}
+		const grid = document.querySelector('.boss-grid'); if(!grid) return;
+		const c = last && document.getElementById(last); 
+		if(c){ const tag = document.createElement('span'); tag.className = 'last-tag'; tag.textContent = 'Last played'; c.appendChild(tag); }
+		grid.addEventListener('click', e => { const b = e.target.closest('.go-btn'); if(!b) return; const card = b.closest('.boss-card'); try { localStorage.setItem(KEY, card.id); } catch(er){} }, true);
+	})();
 	/* raid card animations: a light-sweep layer in each card, and a flare on the card whose Challenge button you press */
 	(function(){
 		const grid = document.querySelector('.boss-grid');
@@ -299,5 +309,7 @@
 	})();
 	</script>
 
+<script src="js/core/game-settings.js?v=2"></script>
+<script src="js/core/pad-nav.js?v=2"></script>
 </body>
 </html>

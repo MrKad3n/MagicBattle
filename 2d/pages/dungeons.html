@@ -123,6 +123,8 @@
 		.dungeon-ghost .realm-sigil, .dungeon-ghost .card-details > * { animation: none !important; }
 		@media (prefers-reduced-motion: reduce) { .dungeon-row > .dungeon-card, h1, .subtitle, .dungeon-card .realm-sigil, .dungeon-card.revealed * { animation: none !important; } }
 
+		.last-tag { position: absolute; top: 14px; right: 14px; z-index: 3; padding: 3px 12px; font: 900 10px var(--display); letter-spacing: .16em; text-transform: uppercase; color: #1a1305; background: linear-gradient(#fff3c4, var(--gold)); border: 1px solid #5a4410; transform: skewX(-12deg); pointer-events: none; }
+		.dungeon-card.expanded .last-tag { display: none; }
 	</style>
 </head>
 <body>
@@ -208,6 +210,12 @@
 	document.querySelectorAll('.realm-sigil[data-ico]').forEach(el => { el.innerHTML = HubIcon(el.dataset.ico); });
 	const SLIDE_MS = 1800;
 	const selectedDiff = { fire:'normal', ice:'normal', earth:'normal', iron:'normal' };
+	/* the page remembers your last difficulty for each realm and which realm you played last */
+	const PREFS_KEY = 'magicBattle_dungeonPrefs';
+	let prefs = { diff: {}, last: null };
+	try { const s = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); if(s && typeof s === 'object'){ prefs = { diff: s.diff || {}, last: s.last || null }; } } catch(e){}
+	for(const k in prefs.diff) if(k in selectedDiff && /^(easy|normal|hard|nightmare)$/.test(prefs.diff[k])) selectedDiff[k] = prefs.diff[k];
+	function savePrefs(){ try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch(e){} }
 	const DIFF_ORDER = [
 		{ id:'easy', label:'Easy' },
 		{ id:'normal', label:'Medium' },
@@ -476,7 +484,7 @@
 		}
 	}
 	function setDiff(dungeon, diff, btn){
-		selectedDiff[dungeon] = diff;
+		selectedDiff[dungeon] = diff; prefs.diff[dungeon] = diff; savePrefs();
 		const wrap = btn.parentElement;
 		wrap.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
 		btn.classList.add('selected');
@@ -604,9 +612,14 @@
 	}
 	function enterDungeon(type){
 		if(type === 'iron') return;
+		prefs.last = type; savePrefs();
 		location.href = 'pages/dungeon.html?type=' + type + '&diff=' + selectedDiff[type];
 	}
 
+	(function(){
+		const c = prefs.last && document.getElementById(prefs.last + '-card');
+		if(c){ const tag = document.createElement('span'); tag.className = 'last-tag'; tag.textContent = 'Last played · ' + (selectedDiff[prefs.last] || 'normal'); c.appendChild(tag); }
+	})();
 	document.getElementById('dungeonRow').addEventListener('click', function(e){
 		const card = e.target.closest('.dungeon-card');
 		if(!card || card.classList.contains('closed') || card.classList.contains('expanded') || card.classList.contains('is-flying')) return;
@@ -698,5 +711,7 @@
 	function startCoop(){ if(coopSearch && coopSearch.start) coopSearch.start(); }
 	document.getElementById('coopOverlay').addEventListener('click', e => { if(e.target.id === 'coopOverlay') closeCoop(); });
 	</script>
+<script src="js/core/game-settings.js?v=2"></script>
+<script src="js/core/pad-nav.js?v=2"></script>
 </body>
 </html>

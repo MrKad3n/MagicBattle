@@ -109,7 +109,8 @@
 		S.raf = requestAnimationFrame(tick);
 		document.addEventListener('keydown', onKey, true);
 		window.addEventListener('resize', onResize);
-		if(count() === 1 && !S.def.nodes[S.def.rootId].type) setTimeout(() => S && openPicker(S.def.rootId, 'new-root'), 380);
+		if(window.GameSettings && GameSettings.hints) setTimeout(() => GameSettings.hints.once('forge', 'In the Rune Forge: <b>Frames</b> builds a spell in a few clicks, <b>Augments</b> adds upgrades, and every rune stays editable.'), 2200);
+		if(count() === 1 && !S.def.nodes[S.def.rootId].type) setTimeout(() => { if(!S) return; if(window.SpellFrames) openFrames(); else openPicker(S.def.rootId, 'new-root'); }, 380);
 	}
 
 	function close(force){
@@ -1096,12 +1097,128 @@
 		return '<div class="mf-glyph" style="--c:' + color + '">' + glyph + '</div><div><div class="mf-insp-cat">' + esc(cat) + '</div><div class="mf-insp-title">' + esc(title) + '</div></div>';
 	}
 
+	/* ------------------------------------------------------------------ spell card, Spell Frames, Augments */
+	/* a short card for the whole spell: its elements, what kind of spell it is, and the numbers a player thinks in */
+	function spellCardHtml(){
+		const rep = S.report, N = S.def.nodes;
+		const types = {}; for(const id in N) if(N[id].type) types[N[id].type] = (types[N[id].type] || 0) + 1;
+		const tags = [];
+		const seen = {};
+		for(const id in N){
+			const n = N[id]; if(n.type !== 'technique' || !n.params || n.params.action === 'remove') continue;
+			const td = ME.Techniques.get(n.params.technique); if(!td) continue;
+			const nm = (ME.techStageName && ME.techStageName(td.id, n.params.power)) || (Number(n.params.power) < 0 ? td.reversedName : td.name);
+			if(seen[nm]) continue; seen[nm] = 1;
+			tags.push('<span class="tg" style="color:' + (Number(n.params.power) < 0 ? (td.reversedColor || td.color) : td.color) + '">' + esc(nm) + '</span>');
+		}
+		const kind = [];
+		if(types.redirect) kind.push('Projectile'); if(types.divide || types.split) kind.push('Multi-shot'); if(types.discharge) kind.push('Burst');
+		if(types.zone) kind.push('Zone'); if(types.domain) kind.push('Domain'); if(types.reinforce) kind.push('Self buff'); if(types.compress && !types.redirect && !types.zone) kind.push('Shaped energy');
+		let peak = 0; for(const id in rep.nodeInfo || {}){ const i = rep.nodeInfo[id]; if(i && i.power > peak) peak = i.power; }
+		const dmg = Math.round(peak * ME.CONFIG.damagePerPower), cost = rep.cost - Math.round(rep.loop || 0);
+		const ok = rep.ok && !rep.errors.length;
+		return '<div class="mf-spcard' + (ok ? '' : ' bad') + '">'
+			+ '<div class="top"><b>' + esc(S.def.name || 'Spell') + '</b><span class="st">' + (ok ? 'Ready to cast' : 'Not finished') + '</span></div>'
+			+ '<div class="tags">' + (tags.join('') || '<span class="tg" style="color:#9fe6ff">Raw energy</span>') + kind.map(k => '<span class="tg kind">' + k + '</span>').join('') + '</div>'
+			+ '<div class="nums"><div><small>Hit</small><b>' + (dmg || '—') + '</b></div><div><small>Energy</small><b>' + cost + '</b></div><div><small>Runes</small><b>' + rep.runeCount + '</b></div></div>'
+			+ '</div>';
+	}
+	function applySpell(spell, label){
+		pushUndo();
+		const nm = S.def.name;
+		S.def = ME.normalize(spell);
+		if(nm && nm !== 'New Spell') S.def.name = nm;
+		S.sel = null; markDirty(); refresh(); fit();
+		toast(label, 'ok');
+	}
+	function openFrames(){
+		const SF = window.SpellFrames;
+		if(!SF){ toast('Spell Frames did not load', 'err'); return; }
+		const st = { frame: 'bolt', tech: '', stage: 1, size: 'medium', shape: 'arrow', reverse: false };
+		const box = h('div');
+		const form = h('div', 'mf-frames'); const prev = h('div', 'mf-frame-prev');
+		box.appendChild(form); box.appendChild(prev);
+		const techs = SF.techChoices(S.profile);
+		const draw = () => {
+			form.innerHTML = '';
+			const kinds = h('div', 'mf-frame-kinds');
+			for(const f of SF.FRAMES){ const b = h('button', st.frame === f.id ? 'on' : '', '<span class="g">' + f.glyph + '</span><b>' + esc(f.name) + '</b><small>' + esc(f.desc) + '</small>'); b.addEventListener('click', () => { st.frame = f.id; draw(); }); kinds.appendChild(b); }
+			form.appendChild(kinds);
+			const el = h('div', 'mf-frame-row'); el.innerHTML = '<label>Element</label>';
+			const sel = h('select', 'mf-select'); sel.innerHTML = '<option value="">Plain energy</option>' + techs.map(t => '<option value="' + t.id + '"' + (st.tech === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('');
+			sel.addEventListener('change', () => { st.tech = sel.value; st.stage = 1; st.reverse = false; draw(); });
+			el.appendChild(sel); form.appendChild(el);
+			const T = techs.find(t => t.id === st.tech);
+			if(T && T.staged){
+				const stg = h('div', 'mf-pstage'); const ST = ME.TECH_STAGES[T.id];
+				for(let i = 1; i <= 5; i++){
+					const nm = ST[st.reverse ? 1 : 0][i - 1], locked = i > T.maxStage;
+					const c = h('div', 'mf-pfolder' + (locked ? ' locked' : '') + (st.stage === i ? ' picked' : ''));
+					c.style.setProperty('--c', T.color);
+					c.innerHTML = '<span class="pip">' + [1, 2, 3, 4, 5].map(k => '<i class="' + (k <= i ? 'on' : '') + '"></i>').join('') + '</span><b>' + esc(nm) + '</b>' + (locked ? '<span class="tag">' + Math.max(1, i - 1) + ' pts</span>' : '');
+					if(!locked) c.addEventListener('click', () => { st.stage = i; draw(); });
+					stg.appendChild(c);
+				}
+				form.appendChild(stg);
+				if(S.profile.negativePower !== false){ const rv = h('label', 'mf-frame-rev'); rv.innerHTML = '<input type="checkbox"' + (st.reverse ? ' checked' : '') + '> Reverse side (' + esc(T.name === 'Thermal' ? 'cold' : 'opposite') + ')'; rv.querySelector('input').addEventListener('change', e => { st.reverse = e.target.checked; draw(); }); form.appendChild(rv); }
+			}
+			const sz = h('div', 'mf-frame-row'); sz.innerHTML = '<label>Size</label>';
+			const seg = h('div', 'mf-seg');
+			for(const k of ['small', 'medium', 'large']){ const b = h('button', st.size === k ? 'on' : '', k.charAt(0).toUpperCase() + k.slice(1)); b.addEventListener('click', () => { st.size = k; draw(); }); seg.appendChild(b); }
+			sz.appendChild(seg); form.appendChild(sz);
+			const sh = h('div', 'mf-frame-row'); sh.innerHTML = '<label>Shape</label>';
+			const ss = h('select', 'mf-select'); ss.innerHTML = SF.SHAPES.map(([v, l]) => '<option value="' + v + '"' + (st.shape === v ? ' selected' : '') + '>' + l + '</option>').join('');
+			ss.addEventListener('change', () => { st.shape = ss.value; preview(); }); sh.appendChild(ss); form.appendChild(sh);
+			preview();
+		};
+		let built = null;
+		const preview = () => {
+			built = SF.build({ frame: st.frame, tech: st.tech || null, stage: st.stage, size: st.size, shape: st.shape, reverse: st.reverse }, S.profile);
+			const r = built.report, ok = r.ok;
+			prev.className = 'mf-frame-prev' + (ok ? '' : ' bad');
+			prev.innerHTML = '<b>' + esc(built.spell.name) + '</b> · ' + r.runeCount + ' runes · energy ' + r.cost + ' · hit about ' + built.damage + (ok ? '' : '<br>⚠ ' + esc(r.errors[0] ? r.errors[0].text : 'This build cannot be cast yet'));
+		};
+		draw();
+		modal('Spell Frames', 'Pick what kind of spell you want, then fill in a few choices. It becomes ordinary runes you can edit afterwards.', [
+			{ label: 'Build with runes instead', fn: () => { if(!S.def.nodes[S.def.rootId].type) openPicker(S.def.rootId, 'new-root'); } },
+			{ label: 'Cancel' },
+			{ label: 'Build it', cls: 'primary', fn: () => { if(built) applySpell(built.spell, built.spell.name + ' built'); } }
+		], box);
+	}
+	function openAugments(){
+		const SF = window.SpellFrames;
+		if(!SF){ toast('Augments did not load', 'err'); return; }
+		if(!S.def.nodes[S.def.rootId].type){ toast('Build a spell first, then add augments to it', 'err'); return; }
+		const st = { tech: '', stage: 1 };
+		const box = h('div'), list = h('div', 'mf-augs'), pick = h('div', 'mf-frame-row');
+		const techs = SF.techChoices(S.profile);
+		pick.innerHTML = '<label>Element for "Imbue"</label>';
+		const sel = h('select', 'mf-select'); sel.innerHTML = '<option value="">—</option>' + techs.map(t => '<option value="' + t.id + '">' + esc(t.name) + '</option>').join('');
+		const stSel = h('select', 'mf-select'); stSel.style.maxWidth = '90px';
+		const fillStage = () => { const T = techs.find(t => t.id === sel.value); stSel.innerHTML = ''; const m = T ? T.maxStage : 1; for(let i = 1; i <= m; i++){ const o = h('option', null, 'Stage ' + i); o.value = i; stSel.appendChild(o); } st.stage = 1; };
+		sel.addEventListener('change', () => { st.tech = sel.value; fillStage(); });
+		stSel.addEventListener('change', () => { st.stage = +stSel.value; });
+		pick.appendChild(sel); pick.appendChild(stSel); fillStage();
+		box.appendChild(pick); box.appendChild(list);
+		for(const a of SF.AUGMENTS){
+			const b = h('button', 'mf-aug', '<span class="g">' + a.glyph + '</span><span><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small></span>');
+			b.addEventListener('click', () => {
+				const r = SF.applyAugment(S.def, a.id, { tech: st.tech, stage: st.stage }, S.profile);
+				if(r.error){ toast(r.error, 'err'); return; }
+				if(S.modal) S.modal.remove();
+				applySpell(r.spell, a.name + ' added');
+			});
+			list.appendChild(b);
+		}
+		modal('Augments', 'Small upgrades that add runes to the end of your spell. They go in as ordinary runes, so you can still change them.', [{ label: 'Close' }], box);
+	}
+
 	function inspectSpell(head, body){
 		head.style.setProperty('--c', '#9fe6ff');
 		head.innerHTML = headHtml('✦', S.def.name || 'Spell', 'Spell overview', '#9fe6ff');
 		const rep = S.report, P = S.profile;
 		const stat = (l, v, bad) => '<div class="mf-stat"><small>' + l + '</small><b style="' + (bad ? 'color:var(--mf-err)' : '') + '">' + v + '</b></div>';
-		let html = '<div class="mf-stats">'
+		let html = spellCardHtml() + '<div class="mf-actions" style="margin:0 0 10px"><button class="mf-btn" data-x="frames">✦ Frames</button><button class="mf-btn" data-x="augments">⛭ Augments</button></div>' + '<div class="mf-stats">'
 			+ stat('Runes', rep.runeCount + ' / ' + P.runeCapacity, rep.runeCount > P.runeCapacity)
 			+ stat('Energy cost', rep.cost - Math.round(rep.loop || 0), rep.cost - Math.round(rep.loop || 0) > P.maxEnergy)
 			+ (rep.loop ? stat('Loop repeats', '+' + Math.round(rep.loop)) : '')
@@ -1133,6 +1250,8 @@
 			select({ type: e.link ? 'link' : 'node', id }); centerOn(id);
 			const ne = S.nodeEls[id]; if(ne){ ne.classList.add('shake'); setTimeout(() => ne.classList.remove('shake'), 450); }
 		}));
+		body.querySelector('[data-x=frames]').addEventListener('click', openFrames);
+		body.querySelector('[data-x=augments]').addEventListener('click', openAugments);
 		body.querySelector('[data-x=reset]').addEventListener('click', () => { pushUndo(); const nm = S.def.name; S.def = ME.blankSpell(nm); S.sel = null; markDirty(); refresh(); fit(); toast('Started over — Ctrl+Z to undo'); setTimeout(() => S && openPicker(S.def.rootId, 'new-root'), 300); });
 		body.querySelector('[data-x=remove]').addEventListener('click', () => {
 			modal((S.opts.clearLabel || 'Remove spell') + '?', S.opts.clearText || 'This empties the spell slot. You can always build a new spell later.', [
